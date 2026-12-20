@@ -467,9 +467,12 @@
   }
 
   function sendRecordToGoogleSheets(record) {
-    state.syncStatus = 'Jawaban Anda sudah tersimpan.';
-    sendSingleRecord(record).then(function () {
-      if (state.view === 'rekap') {
+    state.syncStatus = 'Menyimpan dan mengirim jawaban Anda...';
+    sendSingleRecord(record).then(function (ok) {
+      state.syncStatus = ok
+        ? 'Jawaban Anda sudah tersimpan dan dikirim.'
+        : 'Jawaban tersimpan di perangkat ini (akan dikirim otomatis saat online).';
+      if (state.view === 'complete' || state.view === 'rekap') {
         render();
       }
     });
