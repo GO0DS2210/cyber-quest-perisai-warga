@@ -1,19 +1,5 @@
 (function (global) {
   'use strict';
-
-  /**
-   * Konfigurasi Cyber Quest: Perisai Warga
-   *
-   * PERHATIAN SEBELUM PILOTING:
-   * Kolom `googleSheetsWebhookUrl` di bawah ini MASIH KOSONG dan WAJIB diisi
-   * oleh pemilik proyek sebelum tautan disebar ke warga!
-   *
-   * Cara mengisi:
-   * 1. Buka Google Sheets baru, masuk ke Ekstensi -> Apps Script.
-   * 2. Tempel isi file `google-apps-script.js`, lalu Deploy -> Web app (Who has access: Anyone).
-   * 3. Tempel URL Web App tersebut ke `googleSheetsWebhookUrl` di bawah ini,
-   *    lalu uji 1 kali dan cek apakah 1 baris data masuk ke Google Sheets.
-   */
   global.CYBER_QUEST_CONFIG = {
     appTitle: 'Cyber Quest: Perisai Warga',
     slogan: 'Tolak File APK Asing, Rahasiakan OTP, Belanja Pasti Aman!',
