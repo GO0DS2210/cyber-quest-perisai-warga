@@ -57,7 +57,6 @@
     alertTriangle: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9L1.8 18.4A2 2 0 0 0 3.5 21.4h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>',
     checkCircle: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9 12l2 2 4-4"></path></svg>',
     download: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>',
-    share: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"></line><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"></line></svg>',
     fileApk: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="9" y1="15" x2="15" y2="15"></line></svg>',
     phoneOff: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.7 13.3c1.2 1.2 2.6 2.1 4.1 2.7l1.8-1.8a1.5 1.5 0 0 1 1.6-.3l3 1.2a1.5 1.5 0 0 1 .9 1.4V20a2 2 0 0 1-2.2 2A17.8 17.8 0 0 1 2 4.2 2 2 0 0 1 4 2h3.5a1.5 1.5 0 0 1 1.4.9l1.2 3a1.5 1.5 0 0 1-.3 1.6L8 9.3c.6 1.5 1.5 2.8 2.7 4z"></path></svg>',
     micOff: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="1" y1="1" x2="23" y2="23"></line><path d="M9 9v3a3 3 0 0 0 5.12 2.12"></path><path d="M15 9.34V4a3 3 0 0 0-5.94-.6"></path><path d="M17 16.95A7 7 0 0 1 5 12v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line></svg>',
@@ -113,9 +112,6 @@
       feedbackAnswers: {},
       suggestion: '',
       feedbackError: '',
-      downloadDone: false,
-      shareNotice: '',
-      posterFallbackUrl: '',
       syncStatus: '',
       submittedRecord: null,
       missedPostItems: [],
@@ -474,55 +470,6 @@
     state.syncStatus = 'Jawaban Anda sudah tersimpan.';
     sendSingleRecord(record).then(function () {
       if (state.view === 'rekap') {
-        render();
-      }
-    });
-  }
-
-  function getWhatsAppShareText() {
-    var shareUrl = window.location.protocol.indexOf('http') === 0 ? window.location.href.split('?')[0] : '';
-    var textLines = [
-      '*4 Langkah Aman Jaga HP & Rekening (Cyber Quest: Perisai Warga)*',
-      '',
-      '1. Tolak File .APK & tautan asing di WhatsApp (kurir & undangan resmi tidak pernah kirim file .apk).',
-      '2. Rahasiakan PIN & 6 angka OTP Bank (petugas bank asli tidak pernah meminta OTP/PIN).',
-      '3. Belanja Online wajib lewat aplikasi belanja resmi (Shopee/Tokopedia), jangan transfer langsung ke rekening pribadi.',
-      '4. Kunci WhatsApp dengan PIN Verifikasi Dua Langkah, rahasiakan kode 6 digit WA, & telepon langsung suara kerabat jika ada chat pinjam uang.',
-      '',
-      'Slogan: "Tolak File APK Asing, Rahasiakan OTP, Belanja Pasti Aman!"'
-    ];
-    if (shareUrl) {
-      textLines.push('', 'Coba simulasinya di sini: ' + shareUrl);
-    }
-    return textLines.join('\n');
-  }
-
-  function getWhatsAppShareUrl() {
-    return 'https://wa.me/?text=' + encodeURIComponent(getWhatsAppShareText());
-  }
-
-  function getPosterOptions() {
-    return {
-      includeIdentity: false
-    };
-  }
-
-  function handleShareGuideCard() {
-    if (!global.CyberQuestPoster) {
-      window.open(getWhatsAppShareUrl(), '_blank', 'noopener,noreferrer');
-      return;
-    }
-    var shareText = getWhatsAppShareText();
-    global.CyberQuestPoster.shareSafetyGuideImage(getPosterOptions(), shareText).then(function (res) {
-      if (res && res.sharedFile) {
-        if (!res.cancelled) {
-          state.shareNotice = 'Kartu panduan siap dibagikan ke WhatsApp.';
-          state.posterFallbackUrl = '';
-          render();
-        }
-      } else {
-        state.posterFallbackUrl = (res && res.dataUrl) || '';
-        state.shareNotice = 'Browser ini belum mendukung kirim gambar otomatis. Tekan lama gambar di bawah untuk menyimpan, atau kirim ringkasan teks lewat WhatsApp.';
         render();
       }
     });
@@ -1055,19 +1002,6 @@
     );
   }
 
-  function renderPosterFallbackBox() {
-    if (!state.posterFallbackUrl) return '';
-    return (
-      '<div class="poster-fallback">' +
-        '<p class="field-hint">Tekan lama gambar di bawah untuk menyimpan ke galeri HP, atau kirim ringkasan teks lewat WhatsApp:</p>' +
-        '<img src="' + state.posterFallbackUrl + '" alt="Kartu 4 Langkah Aman Jaga HP dan Rekening">' +
-        '<a class="btn btn-whatsapp btn-block" href="' + getWhatsAppShareUrl() + '" target="_blank" rel="noopener noreferrer">' +
-          ICONS.share + '<span>Kirim Ringkasan Teks ke WhatsApp</span>' +
-        '</a>' +
-      '</div>'
-    );
-  }
-
   function renderSummary() {
     var score = state.shieldScore;
     var predicate = 'Perisai Tangguh';
@@ -1121,24 +1055,9 @@
         '<article class="guide-card" aria-labelledby="guide-card-heading">' +
           '<div class="guide-card-head">' +
             '<h2 id="guide-card-heading">Kartu Pengingat: 4 Langkah Aman Jaga HP &amp; Rekening</h2>' +
-            '<p>Simpan gambar panduan praktis ini ke galeri HP untuk dibagikan ke grup keluarga.</p>' +
+            '<p>Panduan praktis yang bisa diingat dan diterapkan sehari-hari.</p>' +
           '</div>' +
           '<ol class="guide-list">' + guideItemsHtml + '</ol>' +
-          '<div class="guide-card-actions">' +
-            '<div class="action-pair">' +
-              '<button type="button" class="btn btn-secondary" id="download-card-btn">' +
-                ICONS.download +
-                '<span>Simpan Gambar ke Galeri HP</span>' +
-              '</button>' +
-              '<button type="button" class="btn btn-whatsapp" id="share-card-btn">' +
-                ICONS.share +
-                '<span>Bagikan ke WhatsApp</span>' +
-              '</button>' +
-            '</div>' +
-            (state.downloadDone ? '<p class="download-notice" role="status">Gambar panduan berhasil disimpan ke perangkat Anda.</p>' : '') +
-            (state.shareNotice ? '<p class="field-hint" role="status">' + escapeHtml(state.shareNotice) + '</p>' : '') +
-            renderPosterFallbackBox() +
-          '</div>' +
         '</article>' +
 
         '<div style="margin-top:24px">' +
@@ -1238,21 +1157,6 @@
           '</div>' +
 
           '<div class="sync-note" role="status">' + escapeHtml(state.syncStatus || 'Jawaban Anda sudah tersimpan.') + '</div>' +
-
-          '<div class="action-pair">' +
-            '<button type="button" class="btn btn-secondary" id="download-card-btn">' +
-              ICONS.download +
-              '<span>Simpan Gambar ke Galeri HP</span>' +
-            '</button>' +
-            '<button type="button" class="btn btn-whatsapp" id="share-card-btn">' +
-              ICONS.share +
-              '<span>Bagikan ke Grup Keluarga</span>' +
-            '</button>' +
-          '</div>' +
-
-          (state.downloadDone ? '<p class="download-notice" role="status">Gambar panduan berhasil disimpan ke perangkat Anda.</p>' : '') +
-          (state.shareNotice ? '<p class="field-hint" role="status">' + escapeHtml(state.shareNotice) + '</p>' : '') +
-          renderPosterFallbackBox() +
 
           '<button type="button" class="btn btn-primary btn-block" id="restart-btn">' +
             '<span>Ulangi dari Awal</span>' +
@@ -1863,29 +1767,11 @@
         } else {
           state.view = 'summary';
           state.pendingMissionChoiceId = null;
-          state.shareNotice = '';
-          state.posterFallbackUrl = '';
         }
         saveProgress();
         render();
         scrollToStageTop();
       });
-    }
-
-    var downloadCardBtn = document.getElementById('download-card-btn');
-    if (downloadCardBtn) {
-      downloadCardBtn.addEventListener('click', function () {
-        if (global.CyberQuestPoster) {
-          global.CyberQuestPoster.downloadSafetyGuideCard(getPosterOptions());
-          state.downloadDone = true;
-          render();
-        }
-      });
-    }
-
-    var shareCardBtn = document.getElementById('share-card-btn');
-    if (shareCardBtn) {
-      shareCardBtn.addEventListener('click', handleShareGuideCard);
     }
 
     var startPosttestBtn = document.getElementById('start-posttest-btn');
@@ -1987,9 +1873,6 @@
         state.submittedRecord = record;
         state.missedPostItems = getMissedPostItems(state.postAnswers);
         state.view = 'complete';
-        state.downloadDone = false;
-        state.shareNotice = '';
-        state.posterFallbackUrl = '';
         sendRecordToGoogleSheets(record);
         render();
         scrollToStageTop();
