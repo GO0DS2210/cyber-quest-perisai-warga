@@ -105,6 +105,7 @@
       missionIndex: 0,
       shieldScore: 100,
       missionResults: {},
+      pendingMissionChoiceId: null,
       inspectedApk: false,
       phoneHintVisible: false,
       postIndex: 0,
@@ -112,7 +113,6 @@
       feedbackAnswers: {},
       suggestion: '',
       feedbackError: '',
-      includePosterIdentity: false, // Tugas 5: default mati
       downloadDone: false,
       shareNotice: '',
       posterFallbackUrl: '',
@@ -503,9 +503,7 @@
 
   function getPosterOptions() {
     return {
-      includeIdentity: state.includePosterIdentity,
-      shieldScore: state.shieldScore,
-      playerName: state.respondent.name
+      includeIdentity: false
     };
   }
 
@@ -531,12 +529,27 @@
   }
 
   /* ========================================================================
-     Misi Helper: Memilih Tindakan Misi (dipakai tombol A/B/C & tombol merah Misi 2)
+     Misi Helper: 2 langkah ramah salah klik (pilih dulu, lalu konfirmasi)
      ======================================================================== */
-  function selectMissionChoice(choiceId) {
+  function stageMissionChoice(choiceId) {
     var mission = DATA.missions[state.missionIndex];
     if (!mission || state.missionResults[mission.id]) return;
 
+    state.pendingMissionChoiceId = choiceId;
+    state.phoneHintVisible = false;
+    render();
+
+    var confirmBtn = document.getElementById('confirm-mission-btn');
+    if (confirmBtn) {
+      confirmBtn.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest' });
+    }
+  }
+
+  function confirmMissionChoice() {
+    var mission = DATA.missions[state.missionIndex];
+    if (!mission || state.missionResults[mission.id] || !state.pendingMissionChoiceId) return;
+
+    var choiceId = state.pendingMissionChoiceId;
     var picked = null;
     for (var k = 0; k < mission.choices.length; k++) {
       if (mission.choices[k].id === choiceId) {
@@ -552,6 +565,7 @@
       isSafe: picked.isSafe,
       scoreDelta: picked.scoreDelta
     };
+    state.pendingMissionChoiceId = null;
     state.phoneHintVisible = false;
     saveProgress();
 
@@ -925,20 +939,33 @@
     var letters = ['A', 'B', 'C'];
     var choicesHtml = mission.choices.map(function (ch, idx) {
       var cls = 'choice-btn';
+      var isPending = !chosenObj && state.pendingMissionChoiceId === ch.id;
       if (chosenObj) {
         if (ch.id === chosenObj.id) {
           cls += ch.isSafe ? ' is-correct' : ' is-wrong';
         } else if (ch.isSafe) {
           cls += ' is-correct';
         }
+      } else if (isPending) {
+        cls += ' is-selected';
       }
       return (
-        '<button type="button" class="' + cls + '" data-mission-choice="' + escapeHtml(ch.id) + '"' + (chosenObj ? ' disabled' : '') + '>' +
+        '<button type="button" class="' + cls + '" data-mission-choice="' + escapeHtml(ch.id) + '" aria-pressed="' + (isPending ? 'true' : 'false') + '"' + (chosenObj ? ' disabled' : '') + '>' +
           '<span class="choice-letter">' + letters[idx] + '</span>' +
           '<span>' + escapeHtml(ch.label) + '</span>' +
         '</button>'
       );
     }).join('');
+
+    var confirmHtml = '';
+    if (!chosenObj) {
+      confirmHtml =
+        '<p class="field-hint">Bapak/Ibu masih bisa mengganti pilihan di atas sebelum menekan tombol Konfirmasi.</p>' +
+        '<button type="button" class="btn btn-primary btn-block" id="confirm-mission-btn"' + (!state.pendingMissionChoiceId ? ' disabled' : '') + '>' +
+          ICONS.checkCircle +
+          '<span>Konfirmasi Pilihan Ini</span>' +
+        '</button>';
+    }
 
     var feedbackHtml = '';
     if (chosenObj) {
@@ -1020,19 +1047,11 @@
             '<div class="option-list" role="group" aria-label="Pilihan tindakan untuk ' + escapeHtml(mission.title) + '">' +
               choicesHtml +
             '</div>' +
+            confirmHtml +
             feedbackHtml +
           '</div>' +
         '</div>' +
       '</section>'
-    );
-  }
-
-  function renderPosterIdentityToggle() {
-    return (
-      '<label class="poster-toggle-label">' +
-        '<input type="checkbox" id="poster-identity-checkbox"' + (state.includePosterIdentity ? ' checked' : '') + '>' +
-        '<span>Tampilkan nama dan skor di kartu</span>' +
-      '</label>'
     );
   }
 
@@ -1106,7 +1125,6 @@
           '</div>' +
           '<ol class="guide-list">' + guideItemsHtml + '</ol>' +
           '<div class="guide-card-actions">' +
-            renderPosterIdentityToggle() +
             '<div class="action-pair">' +
               '<button type="button" class="btn btn-secondary" id="download-card-btn">' +
                 ICONS.download +
@@ -1220,8 +1238,6 @@
           '</div>' +
 
           '<div class="sync-note" role="status">' + escapeHtml(state.syncStatus || 'Jawaban Anda sudah tersimpan.') + '</div>' +
-
-          renderPosterIdentityToggle() +
 
           '<div class="action-pair">' +
             '<button type="button" class="btn btn-secondary" id="download-card-btn">' +
@@ -1787,6 +1803,7 @@
       startMissionsBtn.addEventListener('click', function () {
         state.view = 'mission';
         state.missionIndex = 0;
+        state.pendingMissionChoiceId = null;
         state.inspectedApk = false;
         state.phoneHintVisible = false;
         saveProgress();
@@ -1815,19 +1832,24 @@
       });
     }
 
-    // Tugas 6: Tombol merah tutup telepon di Misi 2 setara dengan pilihan aman m2-b
+    // Tombol merah tutup telepon di Misi 2 memilih opsi aman m2-b (tetap lewat konfirmasi agar ramah salah klik)
     var m2EndCallBtn = mainEl.querySelector('[data-m2-endcall]');
     if (m2EndCallBtn) {
       m2EndCallBtn.addEventListener('click', function () {
-        selectMissionChoice('m2-b');
+        stageMissionChoice('m2-b');
       });
     }
 
     var missionChoiceBtns = mainEl.querySelectorAll('[data-mission-choice]');
     for (var m = 0; m < missionChoiceBtns.length; m++) {
       missionChoiceBtns[m].addEventListener('click', function () {
-        selectMissionChoice(this.getAttribute('data-mission-choice'));
+        stageMissionChoice(this.getAttribute('data-mission-choice'));
       });
+    }
+
+    var confirmMissionBtn = document.getElementById('confirm-mission-btn');
+    if (confirmMissionBtn) {
+      confirmMissionBtn.addEventListener('click', confirmMissionChoice);
     }
 
     var nextMissionBtn = document.getElementById('next-mission-btn');
@@ -1835,25 +1857,18 @@
       nextMissionBtn.addEventListener('click', function () {
         if (state.missionIndex < DATA.missions.length - 1) {
           state.missionIndex += 1;
+          state.pendingMissionChoiceId = null;
           state.inspectedApk = false;
           state.phoneHintVisible = false;
         } else {
           state.view = 'summary';
+          state.pendingMissionChoiceId = null;
           state.shareNotice = '';
           state.posterFallbackUrl = '';
         }
         saveProgress();
         render();
         scrollToStageTop();
-      });
-    }
-
-    var posterIdentityCb = document.getElementById('poster-identity-checkbox');
-    if (posterIdentityCb) {
-      posterIdentityCb.addEventListener('change', function (e) {
-        state.includePosterIdentity = Boolean(e.target.checked);
-        state.posterFallbackUrl = '';
-        state.downloadDone = false;
       });
     }
 

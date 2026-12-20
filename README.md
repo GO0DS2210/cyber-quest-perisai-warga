@@ -26,12 +26,12 @@ Program Studi Teknik Informatika, Fakultas Teknik dan Sains, Universitas Muhamma
    - Simpan kemajuan otomatis: jika halaman tertutup atau dimuat ulang di tengah jalan, peserta langsung ditawari **Lanjutkan** atau **Mulai Baru**.
 2. **Alur Terpadu 3 Tahap (sesuai Proposal Bab 3.4):**
    - **Pre-Test (6 soal × 4 opsi)** dengan pengacakan urutan opsi otomatis setiap muat ulang.
-   - **4 Misi Simulasi Layar HP Android Realistis:**
+   - **4 Misi Simulasi Layar HP Android Realistis** *(ramah salah klik: pilih dulu lalu tekan Konfirmasi)*:
      - Misi 1: Chat WhatsApp file jebakan `Lihat-Foto-Paket.apk` & `Undangan-Pernikahan.apk` + tips tautan palsu & Google Play Protect.
-     - Misi 2: Panggilan telepon bank palsu + notifikasi SMS kode OTP `482910` (tombol merah tutup telepon bisa langsung diketuk sebagai tindakan aman).
+     - Misi 2: Panggilan telepon bank palsu + notifikasi SMS kode OTP `482910` (tombol merah tutup telepon bisa diketuk untuk memilih tindakan aman sebelum dikonfirmasi).
      - Misi 3: Iklan promo diskon 80% di medsos yang memaksa transfer ke rekening pribadi di luar aplikasi belanja resmi.
      - Misi 4: Chat WhatsApp kerabat dibajak + tips rahasia kode 6 digit WA & panduan 4 langkah aktifkan PIN Verifikasi Dua Langkah.
-   - **Rekap Skor & Kartu Panduan Galeri HP:** Kartu *"4 Langkah Aman Jaga HP & Rekening"* bisa diunduh sebagai gambar PNG (`1080×1350 px`) atau dibagikan ke WhatsApp (nama & skor bersifat opsional dengan centang *default mati* agar nyaman dibagikan).
+   - **Rekap Skor & Kartu Panduan Galeri HP:** Kartu *"4 Langkah Aman Jaga HP & Rekening"* bisa diunduh sebagai gambar PNG (`1080×1350 px`) atau dibagikan ke WhatsApp (bersih tanpa nama maupun skor agar nyaman dibagikan ke grup keluarga).
    - **Post-Test (6 soal setara × 4 opsi)** + **Kuesioner Umpan Balik (3 butir)** + pengingat singkat di layar akhir.
 3. **Pengiriman Data Anti-Hilang & Panel Rekap:**
    - Setiap rekaman diberi ID unik dan dikirim ulang otomatis jika sebelumnya terputus jaringan.
