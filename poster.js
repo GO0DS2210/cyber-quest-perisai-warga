@@ -68,8 +68,10 @@
   function buildSafetyGuideCanvas(options) {
     var opts = options || {};
     var steps = (global.CYBER_QUEST_DATA && global.CYBER_QUEST_DATA.guideSteps) || [];
-    var score = typeof opts.shieldScore === 'number' ? opts.shieldScore : null;
-    var playerName = opts.playerName ? String(opts.playerName).trim() : '';
+    var includeIdentity = Boolean(opts.includeIdentity);
+    var showRibbon = includeIdentity && typeof opts.shieldScore === 'number';
+    var score = showRibbon ? opts.shieldScore : null;
+    var playerName = showRibbon && opts.playerName ? String(opts.playerName).trim() : '';
 
     var width = 1080;
     var height = 1350;
@@ -111,7 +113,7 @@
     ctx.textAlign = 'left';
 
     var startY = 356;
-    if (score !== null) {
+    if (showRibbon) {
       roundRectPath(ctx, 60, startY, width - 120, 76, 16);
       ctx.fillStyle = '#FFFFFF';
       ctx.fill();
@@ -135,8 +137,8 @@
       startY += 100;
     }
 
-    var cardHeight = score !== null ? 168 : 190;
-    var gap = 18;
+    var cardHeight = showRibbon ? 168 : 192;
+    var gap = showRibbon ? 18 : 20;
 
     for (var i = 0; i < steps.length; i++) {
       var item = steps[i];
@@ -200,10 +202,6 @@
     return dataUrl;
   }
 
-  /**
-   * Membagikan gambar kartu panduan langsung ke WhatsApp / aplikasi lain lewat Web Share API
-   * pada browser Android modern, dengan fallback otomatis jika browser belum mendukung berbagi file.
-   */
   function shareSafetyGuideImage(options, fallbackText) {
     var canvas = buildSafetyGuideCanvas(options);
     var fileName = 'Kartu-4-Langkah-Aman-Cyber-Quest.png';
@@ -234,7 +232,6 @@
             resolve({ sharedFile: true, dataUrl: null });
           })
           .catch(function (err) {
-            // If user cancelled the share sheet, treat as handled cleanly without forcing fallback
             if (err && err.name === 'AbortError') {
               resolve({ sharedFile: true, cancelled: true, dataUrl: null });
             } else {

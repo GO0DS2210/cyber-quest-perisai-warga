@@ -4,6 +4,54 @@
   var CONFIG = global.CYBER_QUEST_CONFIG;
   var DATA = global.CYBER_QUEST_DATA;
 
+  /* ========================================================================
+     Tugas 1: Pengacakan urutan opsi Pre-Test, Post-Test, dan pilihan Misi
+     Dilakukan sekali saat halaman dimuat (bukan setiap render).
+     ======================================================================== */
+  function acakArray(arr) {
+    var salinan = arr.slice();
+    for (var i = salinan.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = salinan[i];
+      salinan[i] = salinan[j];
+      salinan[j] = t;
+    }
+    return salinan;
+  }
+
+  function acakOpsi(daftar) {
+    return daftar.map(function (q) {
+      var benar = q.options[q.correctIndex];
+      var opsi = acakArray(q.options);
+      var salinan = {};
+      for (var k in q) {
+        if (Object.prototype.hasOwnProperty.call(q, k)) {
+          salinan[k] = q[k];
+        }
+      }
+      salinan.options = opsi;
+      salinan.correctIndex = opsi.indexOf(benar);
+      return salinan;
+    });
+  }
+
+  function acakPilihanMisi(daftarMisi) {
+    return daftarMisi.map(function (m) {
+      var salinan = {};
+      for (var k in m) {
+        if (Object.prototype.hasOwnProperty.call(m, k)) {
+          salinan[k] = m[k];
+        }
+      }
+      salinan.choices = acakArray(m.choices);
+      return salinan;
+    });
+  }
+
+  DATA.preTest = acakOpsi(DATA.preTest);
+  DATA.postTest = acakOpsi(DATA.postTest);
+  DATA.missions = acakPilihanMisi(DATA.missions);
+
   var ICONS = {
     shieldCheck: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3.2 8.7-7 10-3.8-1.3-7-5-7-10V6l7-3z"></path><path d="M9 12l2 2 4-4"></path></svg>',
     alertTriangle: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9L1.8 18.4A2 2 0 0 0 3.5 21.4h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>',
@@ -30,9 +78,13 @@
   var progressRailEl = document.getElementById('progress-rail');
   var progressFillEl = document.getElementById('progress-fill');
   var brandHomeBtn = document.getElementById('brand-home-btn');
+  var textSizeToggleBtn = document.getElementById('text-size-toggle');
+  var textSizeIconEl = document.getElementById('text-size-icon');
+  var textSizeLabelEl = document.getElementById('text-size-label');
 
   var callTimerInterval = null;
   var callSeconds = 18;
+  var isRetryingSync = false;
 
   var state = createInitialState();
 
@@ -45,20 +97,22 @@
         ageGroup: '',
         role: ''
       },
-      largeText: document.documentElement.classList.contains('text-large'),
+      largeText: loadLargeTextPref(),
+      savedProgressPrompt: null,
       formError: '',
       preIndex: 0,
-      preAnswers: {},
+      preAnswers: {}, // disimpan sebagai teks opsi yang dipilih agar aman saat opsi diacak pada reload
       missionIndex: 0,
       shieldScore: 100,
       missionResults: {},
       inspectedApk: false,
       phoneHintVisible: false,
       postIndex: 0,
-      postAnswers: {},
+      postAnswers: {}, // disimpan sebagai teks opsi yang dipilih
       feedbackAnswers: {},
       suggestion: '',
       feedbackError: '',
+      includePosterIdentity: false, // Tugas 5: default mati
       downloadDone: false,
       shareNotice: '',
       posterFallbackUrl: '',
@@ -66,7 +120,7 @@
       submittedRecord: null,
       missedPostItems: [],
       rekapFilter: 'all',
-      copyNotice: ''
+      rekapNotice: ''
     };
   }
 
@@ -87,11 +141,105 @@
     return prefersReducedMotion() ? 'auto' : 'smooth';
   }
 
+  /* ========================================================================
+     Tugas 7: Preferensi ukuran huruf disimpan & dipulihkan dari localStorage
+     ======================================================================== */
+  function loadLargeTextPref() {
+    try {
+      return localStorage.getItem(CONFIG.textSizeStorageKey) === '1';
+    } catch (e) {
+      return false;
+    }
+  }
+
   function applyLargeText(enabled) {
     state.largeText = Boolean(enabled);
     document.documentElement.classList.toggle('text-large', state.largeText);
+    try {
+      localStorage.setItem(CONFIG.textSizeStorageKey, state.largeText ? '1' : '0');
+    } catch (e) {}
+    syncTextSizeButton();
   }
 
+  function syncTextSizeButton() {
+    if (!textSizeToggleBtn) return;
+    textSizeToggleBtn.setAttribute('aria-pressed', state.largeText ? 'true' : 'false');
+    textSizeToggleBtn.setAttribute('aria-label', state.largeText ? 'Kembalikan ukuran tulisan normal' : 'Perbesar ukuran tulisan');
+    if (textSizeIconEl) {
+      textSizeIconEl.textContent = state.largeText ? 'A-' : 'A+';
+    }
+    if (textSizeLabelEl) {
+      textSizeLabelEl.textContent = state.largeText ? 'Normal' : 'Perbesar';
+    }
+  }
+
+  /* ========================================================================
+     Tugas 8: Simpan & Pulihkan Kemajuan Latihan
+     ======================================================================== */
+  function saveProgress() {
+    var savableViews = ['pretest', 'pretest-done', 'mission', 'summary', 'posttest', 'feedback'];
+    if (savableViews.indexOf(state.view) === -1) {
+      return;
+    }
+    try {
+      var snapshot = {
+        view: state.view,
+        respondent: state.respondent,
+        preIndex: state.preIndex,
+        preAnswers: state.preAnswers,
+        missionIndex: state.missionIndex,
+        shieldScore: state.shieldScore,
+        missionResults: state.missionResults,
+        postIndex: state.postIndex,
+        postAnswers: state.postAnswers,
+        feedbackAnswers: state.feedbackAnswers,
+        suggestion: state.suggestion,
+        updatedAt: new Date().toISOString()
+      };
+      localStorage.setItem(CONFIG.progressStorageKey, JSON.stringify(snapshot));
+    } catch (e) {}
+  }
+
+  function loadSavedProgress() {
+    try {
+      var raw = localStorage.getItem(CONFIG.progressStorageKey);
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      if (!parsed || !parsed.view || parsed.view === 'welcome' || parsed.view === 'complete') {
+        return null;
+      }
+      return parsed;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function clearSavedProgress() {
+    try {
+      localStorage.removeItem(CONFIG.progressStorageKey);
+    } catch (e) {}
+    state.savedProgressPrompt = null;
+  }
+
+  function resumeFromSavedProgress(saved) {
+    if (!saved) return;
+    state.view = saved.view || 'welcome';
+    state.respondent = saved.respondent || { name: '', ageGroup: '', role: '' };
+    state.preIndex = typeof saved.preIndex === 'number' ? saved.preIndex : 0;
+    state.preAnswers = saved.preAnswers || {};
+    state.missionIndex = typeof saved.missionIndex === 'number' ? saved.missionIndex : 0;
+    state.shieldScore = typeof saved.shieldScore === 'number' ? saved.shieldScore : 100;
+    state.missionResults = saved.missionResults || {};
+    state.postIndex = typeof saved.postIndex === 'number' ? saved.postIndex : 0;
+    state.postAnswers = saved.postAnswers || {};
+    state.feedbackAnswers = saved.feedbackAnswers || {};
+    state.suggestion = saved.suggestion || '';
+    state.savedProgressPrompt = null;
+  }
+
+  /* ========================================================================
+     Timer, Skor & Item Evaluasi (Tugas 12)
+     ======================================================================== */
   function clearCallTimer() {
     if (callTimerInterval) {
       clearInterval(callTimerInterval);
@@ -116,22 +264,35 @@
     }, 1000);
   }
 
-  function countCorrect(questions, answersMap) {
+  function getSelectedOptionIndex(q, answersMap) {
+    var stored = answersMap[q.id];
+    if (stored === undefined || stored === null) return undefined;
+    if (typeof stored === 'string') {
+      var idx = q.options.indexOf(stored);
+      return idx !== -1 ? idx : undefined;
+    }
+    return typeof stored === 'number' ? stored : undefined;
+  }
+
+  function evaluateItems(questions, answersMap) {
+    var items = [];
     var correct = 0;
     for (var i = 0; i < questions.length; i++) {
       var q = questions[i];
-      if (answersMap[q.id] === q.correctIndex) {
-        correct += 1;
-      }
+      var pickedIdx = getSelectedOptionIndex(q, answersMap);
+      var isCorrect = pickedIdx === q.correctIndex;
+      items.push(isCorrect ? 1 : 0);
+      if (isCorrect) correct += 1;
     }
-    return correct;
+    return { correct: correct, items: items };
   }
 
   function getMissedPostItems(answersMap) {
     var missed = [];
     for (var i = 0; i < DATA.postTest.length; i++) {
       var q = DATA.postTest[i];
-      if (answersMap[q.id] !== q.correctIndex && q.reminder) {
+      var pickedIdx = getSelectedOptionIndex(q, answersMap);
+      if (pickedIdx !== q.correctIndex && q.reminder) {
         missed.push({ topic: q.topic, reminder: q.reminder });
       }
     }
@@ -175,6 +336,7 @@
     var showShield = state.view === 'mission' || state.view === 'summary' || state.view === 'pretest-done';
     shieldMeterEl.hidden = !showShield;
     shieldScoreEl.textContent = String(state.shieldScore);
+    syncTextSizeButton();
 
     var progress = computeProgressPercent();
     if (progress === null) {
@@ -196,6 +358,13 @@
     window.scrollTo({ top: 0, behavior: scrollBehavior() });
   }
 
+  /* ========================================================================
+     Tugas 2: Penyimpanan Rekaman + Retry Pengiriman Offline
+     ======================================================================== */
+  function generateRecordId() {
+    return 'cq-' + String(Date.now()) + '-' + String(Math.floor(10000 + Math.random() * 90000));
+  }
+
   function getSavedRecords() {
     try {
       var raw = localStorage.getItem(CONFIG.localStorageKey);
@@ -206,10 +375,8 @@
     }
   }
 
-  function saveRecordLocally(record) {
+  function writeSavedRecords(records) {
     try {
-      var records = getSavedRecords();
-      records.push(record);
       localStorage.setItem(CONFIG.localStorageKey, JSON.stringify(records));
       return true;
     } catch (e) {
@@ -217,30 +384,99 @@
     }
   }
 
-  function sendRecordToGoogleSheets(record) {
+  function saveRecordLocally(record) {
+    var records = getSavedRecords();
+    records.push(record);
+    return writeSavedRecords(records);
+  }
+
+  function markRecordSynced(recordId) {
+    var records = getSavedRecords();
+    var changed = false;
+    for (var i = 0; i < records.length; i++) {
+      if (records[i].id === recordId && !records[i].synced) {
+        records[i].synced = true;
+        changed = true;
+      }
+    }
+    if (changed) {
+      writeSavedRecords(records);
+    }
+  }
+
+  function sendSingleRecord(record) {
     var url = CONFIG.googleSheetsWebhookUrl ? CONFIG.googleSheetsWebhookUrl.trim() : '';
-    if (!url) {
-      state.syncStatus = 'Jawaban tersimpan aman di perangkat ini.';
-      return;
+    if (!url || typeof fetch !== 'function') {
+      return Promise.resolve(false);
+    }
+    if (navigator.onLine === false) {
+      return Promise.resolve(false);
     }
 
-    state.syncStatus = 'Mengirim jawaban ke formulir rekap tim...';
-    render();
-
-    fetch(url, {
+    return fetch(url, {
       method: 'POST',
       mode: 'no-cors',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(record)
     })
       .then(function () {
-        state.syncStatus = 'Jawaban telah dikirim ke formulir rekap tim dan tersimpan di perangkat ini.';
-        render();
+        markRecordSynced(record.id);
+        return true;
       })
       .catch(function () {
-        state.syncStatus = 'Jawaban tersimpan di perangkat ini (pengiriman online terkendala jaringan).';
-        render();
+        return false;
       });
+  }
+
+  function retryUnsyncedRecords(onDone) {
+    var url = CONFIG.googleSheetsWebhookUrl ? CONFIG.googleSheetsWebhookUrl.trim() : '';
+    if (!url || isRetryingSync) {
+      if (onDone) onDone(0, 0);
+      return;
+    }
+    var records = getSavedRecords();
+    var pending = [];
+    for (var i = 0; i < records.length; i++) {
+      if (!records[i].synced) {
+        if (!records[i].id) {
+          records[i].id = generateRecordId();
+          writeSavedRecords(records);
+        }
+        pending.push(records[i]);
+      }
+    }
+    if (!pending.length) {
+      if (onDone) onDone(0, 0);
+      return;
+    }
+
+    isRetryingSync = true;
+    var sentCount = 0;
+    var index = 0;
+
+    function next() {
+      if (index >= pending.length) {
+        isRetryingSync = false;
+        if (onDone) onDone(sentCount, pending.length);
+        return;
+      }
+      var rec = pending[index];
+      index += 1;
+      sendSingleRecord(rec).then(function (ok) {
+        if (ok) sentCount += 1;
+        next();
+      });
+    }
+    next();
+  }
+
+  function sendRecordToGoogleSheets(record) {
+    state.syncStatus = 'Jawaban Anda sudah tersimpan.';
+    sendSingleRecord(record).then(function () {
+      if (state.view === 'rekap') {
+        render();
+      }
+    });
   }
 
   function getWhatsAppShareText() {
@@ -251,7 +487,7 @@
       '1. Tolak File .APK & tautan asing di WhatsApp (kurir & undangan resmi tidak pernah kirim file .apk).',
       '2. Rahasiakan PIN & 6 angka OTP Bank (petugas bank asli tidak pernah meminta OTP/PIN).',
       '3. Belanja Online wajib lewat aplikasi belanja resmi (Shopee/Tokopedia), jangan transfer langsung ke rekening pribadi.',
-      '4. Kunci WhatsApp dengan PIN Verifikasi Dua Langkah & telepon langsung suara kerabat jika ada chat pinjam uang.',
+      '4. Kunci WhatsApp dengan PIN Verifikasi Dua Langkah, rahasiakan kode 6 digit WA, & telepon langsung suara kerabat jika ada chat pinjam uang.',
       '',
       'Slogan: "Tolak File APK Asing, Rahasiakan OTP, Belanja Pasti Aman!"'
     ];
@@ -265,16 +501,21 @@
     return 'https://wa.me/?text=' + encodeURIComponent(getWhatsAppShareText());
   }
 
+  function getPosterOptions() {
+    return {
+      includeIdentity: state.includePosterIdentity,
+      shieldScore: state.shieldScore,
+      playerName: state.respondent.name
+    };
+  }
+
   function handleShareGuideCard() {
     if (!global.CyberQuestPoster) {
       window.open(getWhatsAppShareUrl(), '_blank', 'noopener,noreferrer');
       return;
     }
     var shareText = getWhatsAppShareText();
-    global.CyberQuestPoster.shareSafetyGuideImage(
-      { shieldScore: state.shieldScore, playerName: state.respondent.name },
-      shareText
-    ).then(function (res) {
+    global.CyberQuestPoster.shareSafetyGuideImage(getPosterOptions(), shareText).then(function (res) {
       if (res && res.sharedFile) {
         if (!res.cancelled) {
           state.shareNotice = 'Kartu panduan siap dibagikan ke WhatsApp.';
@@ -290,10 +531,64 @@
   }
 
   /* ========================================================================
+     Misi Helper: Memilih Tindakan Misi (dipakai tombol A/B/C & tombol merah Misi 2)
+     ======================================================================== */
+  function selectMissionChoice(choiceId) {
+    var mission = DATA.missions[state.missionIndex];
+    if (!mission || state.missionResults[mission.id]) return;
+
+    var picked = null;
+    for (var k = 0; k < mission.choices.length; k++) {
+      if (mission.choices[k].id === choiceId) {
+        picked = mission.choices[k];
+        break;
+      }
+    }
+    if (!picked) return;
+
+    state.shieldScore = Math.max(0, state.shieldScore + picked.scoreDelta);
+    state.missionResults[mission.id] = {
+      choiceId: picked.id,
+      isSafe: picked.isSafe,
+      scoreDelta: picked.scoreDelta
+    };
+    state.phoneHintVisible = false;
+    saveProgress();
+
+    render();
+    pulseShieldMeter(picked.isSafe);
+
+    var fbPanel = document.getElementById('mission-feedback-panel');
+    var fbHeading = document.getElementById('mission-feedback-heading');
+    if (fbPanel) {
+      fbPanel.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
+    }
+    if (fbHeading) {
+      fbHeading.focus({ preventScroll: true });
+    }
+  }
+
+  /* ========================================================================
      Renderers per View
      ======================================================================== */
 
   function renderWelcome() {
+    var resumeHtml = '';
+    if (state.savedProgressPrompt) {
+      var savedName = state.savedProgressPrompt.respondent && state.savedProgressPrompt.respondent.name
+        ? ' (' + escapeHtml(state.savedProgressPrompt.respondent.name) + ')'
+        : '';
+      resumeHtml =
+        '<div class="resume-banner" role="region" aria-label="Lanjutkan latihan tersimpan">' +
+          '<h2>Lanjutkan latihan Bapak/Ibu tadi' + savedName + '?</h2>' +
+          '<p class="field-hint">Latihan sebelumnya belum selesai dan masih tersimpan aman di perangkat ini.</p>' +
+          '<div class="action-pair">' +
+            '<button type="button" class="btn btn-primary" id="resume-continue-btn">Lanjutkan</button>' +
+            '<button type="button" class="btn btn-secondary" id="resume-fresh-btn">Mulai Baru</button>' +
+          '</div>' +
+        '</div>';
+    }
+
     var ageChips = AGE_OPTIONS.map(function (opt) {
       var selected = state.respondent.ageGroup === opt ? ' is-selected' : '';
       return '<button type="button" class="chip-option' + selected + '" data-age="' + escapeHtml(opt) + '" aria-pressed="' + (selected ? 'true' : 'false') + '">' + escapeHtml(opt) + '</button>';
@@ -323,47 +618,50 @@
       : '';
 
     return (
-      '<section class="stage-view welcome-grid" aria-labelledby="welcome-heading">' +
-        '<div class="welcome-copy">' +
-          '<h1 id="welcome-heading">Waspada Penipuan Digital, Amankan Saldo dan Datamu</h1>' +
-          '<p class="lead">Selamat datang di <strong>Cyber Quest: Perisai Warga</strong>. Banyak penipu mengincar tabungan warga lewat WhatsApp, telepon bank palsu, dan iklan belanja murah. Lewat latihan sekitar 10–15 menit ini, Bapak/Ibu bisa berlatih mengenali jebakan penipu dengan tenang dan aman.</p>' +
-          '<figure class="welcome-artwork" style="margin:0">' +
-            '<img src="assets/pak-budi-bu-sari.jpg" alt="Ilustrasi Pak Budi dan Bu Sari sedang melihat ponsel dengan tenang di teras rumah">' +
-            '<figcaption class="artwork-caption">' +
-              '<span><strong>Pak Budi &amp; Bu Sari</strong> menemani Bapak/Ibu berlatih menghadapi pesan dan telepon mencurigakan tanpa perlu panik.</span>' +
-            '</figcaption>' +
-          '</figure>' +
-          '<div class="slogan-line">"' + escapeHtml(CONFIG.slogan) + '"</div>' +
-          '<ol class="flow-strip" aria-label="Tahapan kegiatan">' +
-            '<li><span class="flow-num">1</span>6 Soal Kuis Awal</li>' +
-            '<li><span class="flow-num">2</span>4 Misi Simulasi HP</li>' +
-            '<li><span class="flow-num">3</span>Kartu Panduan &amp; Kuis Akhir</li>' +
-          '</ol>' +
-        '</div>' +
+      '<section class="stage-view" aria-labelledby="welcome-heading">' +
+        resumeHtml +
+        '<div class="welcome-grid">' +
+          '<div class="welcome-copy">' +
+            '<h1 id="welcome-heading">Waspada Penipuan Digital, Amankan Saldo dan Datamu</h1>' +
+            '<p class="lead">Selamat datang di <strong>Cyber Quest: Perisai Warga</strong>. Banyak penipu mengincar tabungan warga lewat WhatsApp, telepon bank palsu, dan iklan belanja murah. Lewat latihan sekitar 10–15 menit ini, Bapak/Ibu bisa berlatih mengenali jebakan penipu dengan tenang dan aman.</p>' +
+            '<figure class="welcome-artwork" style="margin:0">' +
+              '<img src="assets/pak-budi-bu-sari.jpg" alt="Ilustrasi Pak Budi dan Bu Sari sedang melihat ponsel dengan tenang di teras rumah">' +
+              '<figcaption class="artwork-caption">' +
+                '<span><strong>Pak Budi &amp; Bu Sari</strong> menemani Bapak/Ibu berlatih menghadapi pesan dan telepon mencurigakan tanpa perlu panik.</span>' +
+              '</figcaption>' +
+            '</figure>' +
+            '<div class="slogan-line">"' + escapeHtml(CONFIG.slogan) + '"</div>' +
+            '<ol class="flow-strip" aria-label="Tahapan kegiatan">' +
+              '<li><span class="flow-num">1</span>6 Soal Kuis Awal</li>' +
+              '<li><span class="flow-num">2</span>4 Misi Simulasi HP</li>' +
+              '<li><span class="flow-num">3</span>Kartu Panduan &amp; Kuis Akhir</li>' +
+            '</ol>' +
+          '</div>' +
 
-        '<div class="welcome-form-col">' +
-          '<form class="respondent-panel" id="onboarding-form" novalidate>' +
-            '<h2>Data Singkat Peserta</h2>' +
-            '<p class="field-hint">Isi singkat untuk mencatat hasil latihan Bapak/Ibu sebelum memulai simulasi.</p>' +
-            '<div class="field-group">' +
-              '<label class="field-label" for="resp-name">Nama / Panggilan Bapak atau Ibu</label>' +
-              '<input class="text-input" id="resp-name" name="name" type="text" maxlength="60" placeholder="Contoh: Bu Sari atau Pak Budi" value="' + escapeHtml(state.respondent.name) + '" autocomplete="given-name">' +
-            '</div>' +
-            '<div class="field-group">' +
-              '<span class="field-label" id="age-label">Rentang Usia</span>' +
-              '<div class="chip-grid" role="group" aria-labelledby="age-label">' + ageChips + '</div>' +
-            '</div>' +
-            sizePromptHtml +
-            '<div class="field-group">' +
-              '<span class="field-label" id="role-label">Aktivitas Sehari-hari</span>' +
-              '<div class="chip-grid" role="group" aria-labelledby="role-label">' + roleChips + '</div>' +
-            '</div>' +
-            errorHtml +
-            '<button type="submit" class="btn btn-primary btn-block">' +
-              ICONS.shieldCheck +
-              '<span>Mulai Kuis Awal &amp; Simulasi</span>' +
-            '</button>' +
-          '</form>' +
+          '<div class="welcome-form-col">' +
+            '<form class="respondent-panel" id="onboarding-form" novalidate>' +
+              '<h2>Data Singkat Peserta</h2>' +
+              '<p class="privacy-note">Jawaban dipakai untuk penelitian kampus dan tidak dipublikasikan dengan nama.</p>' +
+              '<div class="field-group">' +
+                '<label class="field-label" for="resp-name">Nama panggilan atau inisial</label>' +
+                '<input class="text-input" id="resp-name" name="name" type="text" maxlength="60" placeholder="Contoh: Bu Sari, Pak Budi, atau BS" value="' + escapeHtml(state.respondent.name) + '" autocomplete="given-name">' +
+              '</div>' +
+              '<div class="field-group">' +
+                '<span class="field-label" id="age-label">Rentang Usia</span>' +
+                '<div class="chip-grid" role="group" aria-labelledby="age-label">' + ageChips + '</div>' +
+              '</div>' +
+              sizePromptHtml +
+              '<div class="field-group">' +
+                '<span class="field-label" id="role-label">Aktivitas Sehari-hari</span>' +
+                '<div class="chip-grid" role="group" aria-labelledby="role-label">' + roleChips + '</div>' +
+              '</div>' +
+              errorHtml +
+              '<button type="submit" class="btn btn-primary btn-block">' +
+                ICONS.shieldCheck +
+                '<span>Mulai Kuis Awal &amp; Simulasi</span>' +
+              '</button>' +
+            '</form>' +
+          '</div>' +
         '</div>' +
       '</section>'
     );
@@ -375,7 +673,7 @@
     var index = isPre ? state.preIndex : state.postIndex;
     var answers = isPre ? state.preAnswers : state.postAnswers;
     var q = questions[index];
-    var selectedIdx = answers[q.id];
+    var selectedIdx = getSelectedOptionIndex(q, answers);
     var letters = ['A', 'B', 'C', 'D'];
 
     var headingText = isPre
@@ -534,14 +832,14 @@
               outcomeBanner +
               '<div class="call-controls">' +
                 '<button type="button" class="call-circle" data-phone-decor="true" aria-label="Gambar contoh tombol bisukan">' + ICONS.micOff + '</button>' +
-                '<button type="button" class="call-circle end-call" data-phone-decor="true" aria-label="Gambar contoh tombol tutup telepon">' + ICONS.phoneOff + '</button>' +
+                '<button type="button" class="call-circle end-call" data-m2-endcall="true"' + (chosenObj ? ' disabled' : '') + ' aria-label="Tutup telepon sekarang">' + ICONS.phoneOff + '</button>' +
                 '<button type="button" class="call-circle" data-phone-decor="true" aria-label="Gambar contoh tombol pengeras suara">' + ICONS.volume + '</button>' +
               '</div>' +
             '</div>' +
           '</div>' +
         '</div>' +
         hintToastHtml +
-        '<p class="phone-caption">Gambar contoh panggilan telepon penipu sambil masuk SMS kode OTP. Pilih tindakan di bawah.</p>'
+        '<p class="phone-caption">Anda bisa langsung mengetuk tombol merah tutup telepon di layar atas, atau pilih tindakan di bawah.</p>'
       );
     }
 
@@ -729,6 +1027,15 @@
     );
   }
 
+  function renderPosterIdentityToggle() {
+    return (
+      '<label class="poster-toggle-label">' +
+        '<input type="checkbox" id="poster-identity-checkbox"' + (state.includePosterIdentity ? ' checked' : '') + '>' +
+        '<span>Tampilkan nama dan skor di kartu</span>' +
+      '</label>'
+    );
+  }
+
   function renderPosterFallbackBox() {
     if (!state.posterFallbackUrl) return '';
     return (
@@ -799,6 +1106,7 @@
           '</div>' +
           '<ol class="guide-list">' + guideItemsHtml + '</ol>' +
           '<div class="guide-card-actions">' +
+            renderPosterIdentityToggle() +
             '<div class="action-pair">' +
               '<button type="button" class="btn btn-secondary" id="download-card-btn">' +
                 ICONS.download +
@@ -911,7 +1219,9 @@
             '<p class="field-hint">Skor Perisai Keamanan saat simulasi: <strong class="mono">' + rec.shieldScore + '/100</strong></p>' +
           '</div>' +
 
-          '<div class="sync-note" role="status">' + escapeHtml(state.syncStatus) + '</div>' +
+          '<div class="sync-note" role="status">' + escapeHtml(state.syncStatus || 'Jawaban Anda sudah tersimpan.') + '</div>' +
+
+          renderPosterIdentityToggle() +
 
           '<div class="action-pair">' +
             '<button type="button" class="btn btn-secondary" id="download-card-btn">' +
@@ -936,6 +1246,23 @@
     );
   }
 
+  /* ========================================================================
+     Tugas 3: Metrik Rekap Piloting (Absolut, % Naik, Skor Awal >= 80%, Per Butir)
+     ======================================================================== */
+  function isFeedbackOptionPositive(questionId, value) {
+    for (var i = 0; i < DATA.feedback.length; i++) {
+      if (DATA.feedback[i].id === questionId) {
+        var opts = DATA.feedback[i].options;
+        for (var j = 0; j < opts.length; j++) {
+          if (opts[j].value === value) {
+            return Boolean(opts[j].positive);
+          }
+        }
+      }
+    }
+    return false;
+  }
+
   function filterRecordsForRekap(records) {
     if (state.rekapFilter === 'target30') {
       return records.filter(function (r) {
@@ -954,32 +1281,58 @@
         avgPost: 0,
         avgShield: 0,
         absGain: 0,
-        relGain: 0,
-        positiveCount: 0,
-        positivePercent: 0
+        relGainText: '–',
+        improvedCount: 0,
+        improvedPercent: 0,
+        ceilingCount: 0,
+        posUnderstandCount: 0,
+        posUnderstandPct: 0,
+        posReadabilityCount: 0,
+        posReadabilityPct: 0,
+        posHelpfulCount: 0,
+        posHelpfulPct: 0,
+        allThreePosCount: 0,
+        allThreePosPct: 0
       };
     }
 
     var sumPre = 0;
     var sumPost = 0;
     var sumShield = 0;
-    var positiveCount = 0;
+    var improvedCount = 0;
+    var ceilingCount = 0;
+    var posUnderstandCount = 0;
+    var posReadabilityCount = 0;
+    var posHelpfulCount = 0;
+    var allThreePosCount = 0;
 
     for (var i = 0; i < count; i++) {
-      sumPre += Number(records[i].preScorePercent || 0);
-      sumPost += Number(records[i].postScorePercent || 0);
-      sumShield += Number(records[i].shieldScore || 0);
-      if (records[i].isPositiveFeedback) {
-        positiveCount += 1;
-      }
+      var r = records[i];
+      var preP = Number(r.preScorePercent || 0);
+      var postP = Number(r.postScorePercent || 0);
+      sumPre += preP;
+      sumPost += postP;
+      sumShield += Number(r.shieldScore || 0);
+
+      if (postP > preP) improvedCount += 1;
+      if (preP >= 80) ceilingCount += 1;
+
+      var uPos = isFeedbackOptionPositive('fb-understand', r.fbUnderstand);
+      var rPos = isFeedbackOptionPositive('fb-readability', r.fbReadability);
+      var hPos = isFeedbackOptionPositive('fb-helpful', r.fbHelpful);
+      if (uPos) posUnderstandCount += 1;
+      if (rPos) posReadabilityCount += 1;
+      if (hPos) posHelpfulCount += 1;
+      if (uPos && rPos && hPos) allThreePosCount += 1;
     }
 
     var avgPre = Math.round((sumPre / count) * 10) / 10;
     var avgPost = Math.round((sumPost / count) * 10) / 10;
     var avgShield = Math.round((sumShield / count) * 10) / 10;
     var absGain = Math.round((avgPost - avgPre) * 10) / 10;
-    var relGain = avgPre > 0 ? Math.round(((avgPost - avgPre) / avgPre) * 1000) / 10 : absGain;
-    var positivePercent = Math.round((positiveCount / count) * 1000) / 10;
+    var relGainText = avgPre > 0
+      ? (absGain >= 0 ? '+' : '') + (Math.round(((avgPost - avgPre) / avgPre) * 1000) / 10) + '%'
+      : '–';
 
     return {
       count: count,
@@ -987,9 +1340,18 @@
       avgPost: avgPost,
       avgShield: avgShield,
       absGain: absGain,
-      relGain: relGain,
-      positiveCount: positiveCount,
-      positivePercent: positivePercent
+      relGainText: relGainText,
+      improvedCount: improvedCount,
+      improvedPercent: Math.round((improvedCount / count) * 1000) / 10,
+      ceilingCount: ceilingCount,
+      posUnderstandCount: posUnderstandCount,
+      posUnderstandPct: Math.round((posUnderstandCount / count) * 1000) / 10,
+      posReadabilityCount: posReadabilityCount,
+      posReadabilityPct: Math.round((posReadabilityCount / count) * 1000) / 10,
+      posHelpfulCount: posHelpfulCount,
+      posHelpfulPct: Math.round((posHelpfulCount / count) * 1000) / 10,
+      allThreePosCount: allThreePosCount,
+      allThreePosPct: Math.round((allThreePosCount / count) * 1000) / 10
     };
   }
 
@@ -1001,10 +1363,13 @@
     var target30Count = allRecords.filter(function (r) {
       return TARGET_AGE_GROUPS.indexOf(r.ageGroup) !== -1;
     }).length;
+    var unsyncedCount = allRecords.filter(function (r) {
+      return !r.synced;
+    }).length;
 
     var rowsHtml = '';
     if (!records.length) {
-      rowsHtml = '<tr><td colspan="8" class="empty-state">Belum ada responden yang cocok dengan filter ini di perangkat ini.</td></tr>';
+      rowsHtml = '<tr><td colspan="9" class="empty-state">Belum ada responden yang cocok dengan filter ini di perangkat ini.</td></tr>';
     } else {
       rowsHtml = records.map(function (r, idx) {
         var dt = r.submittedAt ? new Date(r.submittedAt).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' }) : '-';
@@ -1019,6 +1384,7 @@
             '<td class="mono">' + r.postScorePercent + '%</td>' +
             '<td class="mono">' + escapeHtml(diffStr) + '</td>' +
             '<td>' + escapeHtml(r.fbUnderstand) + '<br><span class="field-hint">' + escapeHtml(dt) + '</span></td>' +
+            '<td>' + (r.synced ? 'Terkirim' : 'Lokal') + '</td>' +
           '</tr>'
         );
       }).join('');
@@ -1029,7 +1395,7 @@
         '<div class="rekap-header">' +
           '<div>' +
             '<h1 id="rekap-heading">Panel Rekap Piloting (Khusus Tim Peneliti)</h1>' +
-            '<p class="lead" style="margin-top:6px">Pemantauan Indikator Keberhasilan Proposal (Bab 1.4) menggunakan kenaikan <strong>poin persentase absolut</strong> sebagai ukuran utama.</p>' +
+            '<p class="lead" style="margin-top:6px"><strong>Catatan penting:</strong> Panel ini hanya membaca <code>localStorage</code> perangkat yang sedang dipakai. Rekap gabungan seluruh responden ada di <strong>Google Sheets</strong>.</p>' +
           '</div>' +
           '<button type="button" class="btn btn-secondary" id="rekap-back-btn">' + ICONS.arrowLeft + '<span>Kembali ke Simulasi</span></button>' +
         '</div>' +
@@ -1040,7 +1406,7 @@
         '</div>' +
 
         '<table class="metrics-table">' +
-          '<thead><tr><th>Parameter Evaluasi</th><th>Target Proposal</th><th>Capaian Saat Ini</th></tr></thead>' +
+          '<thead><tr><th>Parameter Evaluasi</th><th>Acuan Target</th><th>Capaian Lokal</th></tr></thead>' +
           '<tbody>' +
             '<tr>' +
               '<td>Jangkauan Audiens</td>' +
@@ -1048,14 +1414,29 @@
               '<td class="mono"><strong>' + stats.count + ' / ' + CONFIG.targetMetrics.minRespondents + ' responden</strong></td>' +
             '</tr>' +
             '<tr>' +
-              '<td>Peningkatan Pemahaman (Utama: Poin Absolut)</td>' +
-              '<td>Kenaikan minimal 25–30 poin</td>' +
-              '<td class="mono"><strong>' + stats.avgPre + '% ke ' + stats.avgPost + '% (' + (stats.absGain >= 0 ? '+' : '') + stats.absGain + ' poin absolut | relatif ' + (stats.relGain >= 0 ? '+' : '') + stats.relGain + '%)</strong></td>' +
+              '<td>Kenaikan Pemahaman (Absolut &amp; Relatif)</td>' +
+              '<td>Usulan &ge; ' + CONFIG.targetMetrics.minAbsGainPoints + ' poin absolut (konfirmasi tim)</td>' +
+              '<td class="mono"><strong>' + stats.avgPre + '% ke ' + stats.avgPost + '% (' + (stats.absGain >= 0 ? '+' : '') + stats.absGain + ' poin | relatif ' + stats.relGainText + ')</strong></td>' +
             '</tr>' +
             '<tr>' +
-              '<td>Umpan Balik Positif (Mudah Dipahami)</td>' +
+              '<td>Responden yang Skornya Naik</td>' +
+              '<td>Indikator sebaran dampak</td>' +
+              '<td class="mono"><strong>' + stats.improvedPercent + '% (' + stats.improvedCount + '/' + stats.count + ')</strong></td>' +
+            '</tr>' +
+            '<tr>' +
+              '<td>Responden Skor Awal &ge; 80% (Rawan Efek Langit-langit)</td>' +
+              '<td>Catatan analisis pre-test</td>' +
+              '<td class="mono"><strong>' + stats.ceilingCount + ' orang</strong></td>' +
+            '</tr>' +
+            '<tr>' +
+              '<td>Umpan Balik Positif — Ketiga Butir Positif (konfirmasi tim)</td>' +
               '<td>Minimal ' + CONFIG.targetMetrics.minPositiveFeedbackPercent + '% responden</td>' +
-              '<td class="mono"><strong>' + stats.positivePercent + '% (' + stats.positiveCount + '/' + stats.count + ')</strong></td>' +
+              '<td class="mono"><strong>' + stats.allThreePosPct + '% (' + stats.allThreePosCount + '/' + stats.count + ')</strong></td>' +
+            '</tr>' +
+            '<tr>' +
+              '<td>Rincian Positif per Butir Kuesioner</td>' +
+              '<td>Bahasa / Tampilan / Manfaat</td>' +
+              '<td class="mono"><strong>Bahasa ' + stats.posUnderstandPct + '% · Tampilan ' + stats.posReadabilityPct + '% · Manfaat ' + stats.posHelpfulPct + '%</strong></td>' +
             '</tr>' +
             '<tr>' +
               '<td>Rata-rata Skor Perisai Simulasi</td>' +
@@ -1066,10 +1447,10 @@
         '</table>' +
 
         '<div class="sync-note" style="margin-bottom:20px">' +
-          '<strong>Status Sinkronisasi Online (Google Sheets):</strong> ' +
+          '<strong>Status Sinkronisasi Google Sheets:</strong> ' +
           (webhookConfigured
-            ? 'Tersambung — setiap jawaban dikirim ke URL Web App di <code>config.js</code> (pastikan sudah diuji 1 kali di Google Sheets sebelum disebar).'
-            : 'Mode Lokal — tempel URL Web App dari <code>google-apps-script.js</code> ke file <code>config.js</code> agar data dari HP warga terkumpul otomatis.') +
+            ? 'Tersambung. Rekaman belum terkirim di perangkat ini: <strong class="mono">' + unsyncedCount + '</strong>.'
+            : 'Kolom <code>googleSheetsWebhookUrl</code> di <code>config.js</code> masih kosong dan wajib diisi sebelum piloting. Rekaman lokal belum terkirim: <strong class="mono">' + unsyncedCount + '</strong>.') +
         '</div>' +
 
         '<div class="btn-row" style="margin-bottom:18px">' +
@@ -1079,9 +1460,12 @@
           '<button type="button" class="btn btn-secondary" id="copy-stats-btn"' + (!records.length ? ' disabled' : '') + '>' +
             ICONS.copy + '<span>Salin Ringkasan Statistik</span>' +
           '</button>' +
+          '<button type="button" class="btn btn-secondary" id="retry-sync-btn"' + (!webhookConfigured || !unsyncedCount ? ' disabled' : '') + '>' +
+            '<span>Kirim Ulang (' + unsyncedCount + ')</span>' +
+          '</button>' +
           '<button type="button" class="btn btn-ghost" id="clear-data-btn"' + (!allRecords.length ? ' disabled' : '') + '>Hapus Data Lokal</button>' +
         '</div>' +
-        (state.copyNotice ? '<p class="download-notice" style="margin-bottom:14px" role="status">' + escapeHtml(state.copyNotice) + '</p>' : '') +
+        (state.rekapNotice ? '<p class="download-notice" style="margin-bottom:14px" role="status">' + escapeHtml(state.rekapNotice) + '</p>' : '') +
 
         '<div class="table-scroll">' +
           '<table class="data-table">' +
@@ -1095,6 +1479,7 @@
                 '<th>Post</th>' +
                 '<th>Selisih</th>' +
                 '<th>Kemudahan &amp; Waktu</th>' +
+                '<th>Sync</th>' +
               '</tr>' +
             '</thead>' +
             '<tbody>' + rowsHtml + '</tbody>' +
@@ -1105,7 +1490,7 @@
   }
 
   /* ========================================================================
-     Export CSV & Summary Copy
+     Export CSV & Summary Copy (Tugas 3 & Tugas 12)
      ======================================================================== */
 
   function csvEscape(val) {
@@ -1120,9 +1505,11 @@
     var records = filterRecordsForRekap(getSavedRecords());
     if (!records.length) return;
 
+    var itemCount = Math.max(DATA.preTest.length, DATA.postTest.length);
     var header = [
+      'ID Rekaman',
       'Waktu Submit',
-      'Nama',
+      'Nama / Inisial',
       'Rentang Usia',
       'Status',
       'Skor Pre-Test (%)',
@@ -1136,14 +1523,21 @@
       'Mudah Dipahami',
       'Tampilan Jelas',
       'Membantu Waspada',
-      'Umpan Balik Positif',
+      'Semua 3 Butir Positif',
+      'Status Sync',
       'Saran'
     ];
+
+    for (var p = 1; p <= itemCount; p++) header.push('Pre-' + p);
+    for (var q = 1; q <= itemCount; q++) header.push('Post-' + q);
 
     var lines = [header.map(csvEscape).join(',')];
     for (var i = 0; i < records.length; i++) {
       var r = records[i];
-      lines.push([
+      var preItems = Array.isArray(r.preItems) ? r.preItems : [];
+      var postItems = Array.isArray(r.postItems) ? r.postItems : [];
+      var row = [
+        r.id || '',
         r.submittedAt,
         r.name,
         r.ageGroup,
@@ -1155,13 +1549,17 @@
         r.postScorePercent,
         r.postCorrect,
         r.scoreDiff,
-        r.relativeGainPercent,
+        r.relativeGainPercent !== null && r.relativeGainPercent !== undefined ? r.relativeGainPercent : '–',
         r.fbUnderstand,
         r.fbReadability,
         r.fbHelpful,
         r.isPositiveFeedback ? 'Ya' : 'Tidak',
+        r.synced ? 'Terkirim' : 'Lokal',
         r.suggestion
-      ].map(csvEscape).join(','));
+      ];
+      for (var pi = 0; pi < itemCount; pi++) row.push(preItems[pi] !== undefined ? preItems[pi] : '');
+      for (var qi = 0; qi < itemCount; qi++) row.push(postItems[qi] !== undefined ? postItems[qi] : '');
+      lines.push(row.map(csvEscape).join(','));
     }
 
     var blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
@@ -1182,22 +1580,25 @@
     var stats = computePilotingStats(records);
     var scopeLabel = state.rekapFilter === 'target30' ? 'Sasaran Inti Usia 30+' : 'Seluruh Responden';
     var summaryText = [
-      'Rekap Uji Coba Terbatas (' + scopeLabel + ') — Cyber Quest: Perisai Warga',
+      'Rekap Uji Coba Terbatas (' + scopeLabel + ' — Data Lokal Perangkat) — Cyber Quest: Perisai Warga',
       '- Jumlah Responden: ' + stats.count + ' orang',
       '- Rata-rata Skor Pre-Test: ' + stats.avgPre + '%',
       '- Rata-rata Skor Post-Test: ' + stats.avgPost + '%',
-      '- Kenaikan Pemahaman (Utama - Poin Absolut): ' + (stats.absGain >= 0 ? '+' : '') + stats.absGain + ' poin (relatif ' + (stats.relGain >= 0 ? '+' : '') + stats.relGain + '%)',
+      '- Kenaikan Pemahaman (Absolut): ' + (stats.absGain >= 0 ? '+' : '') + stats.absGain + ' poin (relatif: ' + stats.relGainText + ')',
+      '- Persentase Responden yang Skornya Naik: ' + stats.improvedPercent + '% (' + stats.improvedCount + '/' + stats.count + ')',
+      '- Responden Skor Awal >= 80%: ' + stats.ceilingCount + ' orang',
       '- Rata-rata Skor Perisai Simulasi: ' + stats.avgShield + '/100',
-      '- Umpan Balik Positif (Mudah/Sangat Mudah Dipahami): ' + stats.positivePercent + '% (' + stats.positiveCount + '/' + stats.count + ' responden)'
+      '- Umpan Balik Positif (Ketiga Butir Positif): ' + stats.allThreePosPct + '% (' + stats.allThreePosCount + '/' + stats.count + ')',
+      '- Rincian per Butir: Bahasa ' + stats.posUnderstandPct + '% | Tampilan ' + stats.posReadabilityPct + '% | Manfaat ' + stats.posHelpfulPct + '%'
     ].join('\n');
 
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(summaryText).then(function () {
-        state.copyNotice = 'Ringkasan statistik berhasil disalin ke clipboard.';
+        state.rekapNotice = 'Ringkasan statistik berhasil disalin ke clipboard.';
         render();
       });
     } else {
-      state.copyNotice = 'Salin manual tidak didukung di browser ini; gunakan tombol Unduh CSV.';
+      state.rekapNotice = 'Salin manual tidak didukung di browser ini; gunakan tombol Unduh CSV.';
       render();
     }
   }
@@ -1240,6 +1641,23 @@
   }
 
   function bindViewEvents() {
+    var resumeContinueBtn = document.getElementById('resume-continue-btn');
+    if (resumeContinueBtn) {
+      resumeContinueBtn.addEventListener('click', function () {
+        resumeFromSavedProgress(state.savedProgressPrompt);
+        render();
+        scrollToStageTop();
+      });
+    }
+
+    var resumeFreshBtn = document.getElementById('resume-fresh-btn');
+    if (resumeFreshBtn) {
+      resumeFreshBtn.addEventListener('click', function () {
+        clearSavedProgress();
+        render();
+      });
+    }
+
     var onboardingForm = document.getElementById('onboarding-form');
     if (onboardingForm) {
       var nameInput = document.getElementById('resp-name');
@@ -1280,7 +1698,7 @@
         e.preventDefault();
         var trimmedName = state.respondent.name.trim();
         if (!trimmedName) {
-          state.formError = 'Mohon isi nama atau panggilan singkat Bapak/Ibu terlebih dahulu.';
+          state.formError = 'Mohon isi nama panggilan atau inisial terlebih dahulu.';
           render();
           var inputEl = document.getElementById('resp-name');
           if (inputEl) inputEl.focus();
@@ -1299,8 +1717,10 @@
 
         state.respondent.name = trimmedName;
         state.formError = '';
+        state.savedProgressPrompt = null;
         state.view = 'pretest';
         state.preIndex = 0;
+        saveProgress();
         render();
         scrollToStageTop();
       });
@@ -1312,11 +1732,12 @@
         var idx = Number(this.getAttribute('data-quiz-choice'));
         if (state.view === 'pretest') {
           var preQ = DATA.preTest[state.preIndex];
-          state.preAnswers[preQ.id] = idx;
+          state.preAnswers[preQ.id] = preQ.options[idx];
         } else if (state.view === 'posttest') {
           var postQ = DATA.postTest[state.postIndex];
-          state.postAnswers[postQ.id] = idx;
+          state.postAnswers[postQ.id] = postQ.options[idx];
         }
+        saveProgress();
         render();
         var nextBtn = document.getElementById('quiz-next-btn');
         if (nextBtn) {
@@ -1333,6 +1754,7 @@
         } else if (state.view === 'posttest' && state.postIndex > 0) {
           state.postIndex -= 1;
         }
+        saveProgress();
         render();
         scrollToStageTop();
       });
@@ -1354,6 +1776,7 @@
             state.view = 'feedback';
           }
         }
+        saveProgress();
         render();
         scrollToStageTop();
       });
@@ -1366,6 +1789,7 @@
         state.missionIndex = 0;
         state.inspectedApk = false;
         state.phoneHintVisible = false;
+        saveProgress();
         render();
         scrollToStageTop();
       });
@@ -1391,41 +1815,18 @@
       });
     }
 
+    // Tugas 6: Tombol merah tutup telepon di Misi 2 setara dengan pilihan aman m2-b
+    var m2EndCallBtn = mainEl.querySelector('[data-m2-endcall]');
+    if (m2EndCallBtn) {
+      m2EndCallBtn.addEventListener('click', function () {
+        selectMissionChoice('m2-b');
+      });
+    }
+
     var missionChoiceBtns = mainEl.querySelectorAll('[data-mission-choice]');
     for (var m = 0; m < missionChoiceBtns.length; m++) {
       missionChoiceBtns[m].addEventListener('click', function () {
-        var mission = DATA.missions[state.missionIndex];
-        if (state.missionResults[mission.id]) return;
-
-        var choiceId = this.getAttribute('data-mission-choice');
-        var picked = null;
-        for (var k = 0; k < mission.choices.length; k++) {
-          if (mission.choices[k].id === choiceId) {
-            picked = mission.choices[k];
-            break;
-          }
-        }
-        if (!picked) return;
-
-        state.shieldScore = Math.max(0, state.shieldScore + picked.scoreDelta);
-        state.missionResults[mission.id] = {
-          choiceId: picked.id,
-          isSafe: picked.isSafe,
-          scoreDelta: picked.scoreDelta
-        };
-        state.phoneHintVisible = false;
-
-        render();
-        pulseShieldMeter(picked.isSafe);
-
-        var fbPanel = document.getElementById('mission-feedback-panel');
-        var fbHeading = document.getElementById('mission-feedback-heading');
-        if (fbPanel) {
-          fbPanel.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
-        }
-        if (fbHeading) {
-          fbHeading.focus({ preventScroll: true });
-        }
+        selectMissionChoice(this.getAttribute('data-mission-choice'));
       });
     }
 
@@ -1441,8 +1842,18 @@
           state.shareNotice = '';
           state.posterFallbackUrl = '';
         }
+        saveProgress();
         render();
         scrollToStageTop();
+      });
+    }
+
+    var posterIdentityCb = document.getElementById('poster-identity-checkbox');
+    if (posterIdentityCb) {
+      posterIdentityCb.addEventListener('change', function (e) {
+        state.includePosterIdentity = Boolean(e.target.checked);
+        state.posterFallbackUrl = '';
+        state.downloadDone = false;
       });
     }
 
@@ -1450,10 +1861,7 @@
     if (downloadCardBtn) {
       downloadCardBtn.addEventListener('click', function () {
         if (global.CyberQuestPoster) {
-          global.CyberQuestPoster.downloadSafetyGuideCard({
-            shieldScore: state.shieldScore,
-            playerName: state.respondent.name
-          });
+          global.CyberQuestPoster.downloadSafetyGuideCard(getPosterOptions());
           state.downloadDone = true;
           render();
         }
@@ -1470,6 +1878,7 @@
       startPosttestBtn.addEventListener('click', function () {
         state.view = 'posttest';
         state.postIndex = 0;
+        saveProgress();
         render();
         scrollToStageTop();
       });
@@ -1482,6 +1891,7 @@
         var fbVal = this.getAttribute('data-fb-val');
         state.feedbackAnswers[fbId] = fbVal;
         state.feedbackError = '';
+        saveProgress();
         render();
       });
     }
@@ -1490,6 +1900,7 @@
     if (suggestionEl) {
       suggestionEl.addEventListener('input', function (e) {
         state.suggestion = e.target.value;
+        saveProgress();
       });
     }
 
@@ -1506,14 +1917,14 @@
           }
         }
 
-        var preCorrect = countCorrect(DATA.preTest, state.preAnswers);
-        var postCorrect = countCorrect(DATA.postTest, state.postAnswers);
-        var preScorePercent = toPercent(preCorrect, DATA.preTest.length);
-        var postScorePercent = toPercent(postCorrect, DATA.postTest.length);
+        var preEval = evaluateItems(DATA.preTest, state.preAnswers);
+        var postEval = evaluateItems(DATA.postTest, state.postAnswers);
+        var preScorePercent = toPercent(preEval.correct, DATA.preTest.length);
+        var postScorePercent = toPercent(postEval.correct, DATA.postTest.length);
         var scoreDiff = postScorePercent - preScorePercent;
         var relativeGainPercent = preScorePercent > 0
           ? Math.round(((postScorePercent - preScorePercent) / preScorePercent) * 1000) / 10
-          : scoreDiff;
+          : null;
 
         var missionsCorrect = 0;
         for (var mIdx = 0; mIdx < DATA.missions.length; mIdx++) {
@@ -1524,29 +1935,40 @@
         }
 
         var fbUnderstand = state.feedbackAnswers['fb-understand'] || '';
-        var isPositiveFeedback = fbUnderstand === 'Sangat Mudah' || fbUnderstand === 'Mudah';
+        var fbReadability = state.feedbackAnswers['fb-readability'] || '';
+        var fbHelpful = state.feedbackAnswers['fb-helpful'] || '';
+        // Tugas 3: Definisi umpan balik positif = ketiga butir positif (perlu konfirmasi tim)
+        var isPositiveFeedback =
+          isFeedbackOptionPositive('fb-understand', fbUnderstand) &&
+          isFeedbackOptionPositive('fb-readability', fbReadability) &&
+          isFeedbackOptionPositive('fb-helpful', fbHelpful);
 
         var record = {
+          id: generateRecordId(),
+          synced: false,
           submittedAt: new Date().toISOString(),
           name: state.respondent.name,
           ageGroup: state.respondent.ageGroup,
           role: state.respondent.role,
-          preCorrect: preCorrect,
+          preCorrect: preEval.correct,
           preScorePercent: preScorePercent,
+          preItems: preEval.items,
           shieldScore: state.shieldScore,
           missionsCorrect: missionsCorrect,
-          postCorrect: postCorrect,
+          postCorrect: postEval.correct,
           postScorePercent: postScorePercent,
+          postItems: postEval.items,
           scoreDiff: scoreDiff,
           relativeGainPercent: relativeGainPercent,
           fbUnderstand: fbUnderstand,
-          fbReadability: state.feedbackAnswers['fb-readability'] || '',
-          fbHelpful: state.feedbackAnswers['fb-helpful'] || '',
+          fbReadability: fbReadability,
+          fbHelpful: fbHelpful,
           isPositiveFeedback: isPositiveFeedback,
           suggestion: state.suggestion.trim()
         };
 
         saveRecordLocally(record);
+        clearSavedProgress();
         state.submittedRecord = record;
         state.missedPostItems = getMissedPostItems(state.postAnswers);
         state.view = 'complete';
@@ -1562,6 +1984,7 @@
     var restartBtn = document.getElementById('restart-btn');
     if (restartBtn) {
       restartBtn.addEventListener('click', function () {
+        clearSavedProgress();
         state = createInitialState();
         render();
         scrollToStageTop();
@@ -1572,7 +1995,7 @@
     for (var rf = 0; rf < rekapFilterBtns.length; rf++) {
       rekapFilterBtns[rf].addEventListener('click', function () {
         state.rekapFilter = this.getAttribute('data-rekap-filter');
-        state.copyNotice = '';
+        state.rekapNotice = '';
         render();
       });
     }
@@ -1581,7 +2004,7 @@
     if (rekapBackBtn) {
       rekapBackBtn.addEventListener('click', function () {
         state.view = state.previousView || 'welcome';
-        state.copyNotice = '';
+        state.rekapNotice = '';
         render();
         scrollToStageTop();
       });
@@ -1597,16 +2020,42 @@
       copyStatsBtn.addEventListener('click', copyStatsSummary);
     }
 
+    var retrySyncBtn = document.getElementById('retry-sync-btn');
+    if (retrySyncBtn) {
+      retrySyncBtn.addEventListener('click', function () {
+        state.rekapNotice = 'Mencoba mengirim ulang rekaman yang belum terkirim...';
+        render();
+        retryUnsyncedRecords(function (sentCount, totalPending) {
+          state.rekapNotice = totalPending
+            ? 'Pengiriman ulang selesai (' + sentCount + ' dari ' + totalPending + ' rekaman dikirim).'
+            : 'Tidak ada rekaman yang perlu dikirim ulang.';
+          render();
+        });
+      });
+    }
+
     var clearDataBtn = document.getElementById('clear-data-btn');
     if (clearDataBtn) {
       clearDataBtn.addEventListener('click', function () {
         if (window.confirm('Yakin ingin menghapus seluruh data responden uji coba yang tersimpan di browser ini?')) {
           localStorage.removeItem(CONFIG.localStorageKey);
-          state.copyNotice = 'Data lokal telah dikosongkan.';
+          state.rekapNotice = 'Data lokal telah dikosongkan.';
           render();
         }
       });
     }
+  }
+
+  /* ========================================================================
+     Global Chrome Controls & Initialization
+     ======================================================================== */
+  if (textSizeToggleBtn) {
+    textSizeToggleBtn.addEventListener('click', function () {
+      applyLargeText(!state.largeText);
+      if (state.view === 'welcome') {
+        render();
+      }
+    });
   }
 
   brandHomeBtn.addEventListener('click', function () {
@@ -1618,16 +2067,30 @@
       return;
     }
     if (state.view === 'complete' || window.confirm('Kembali ke halaman awal? Progres simulasi saat ini akan diulang dari awal.')) {
+      clearSavedProgress();
       state = createInitialState();
       render();
       scrollToStageTop();
     }
   });
 
+  window.addEventListener('online', function () {
+    retryUnsyncedRecords(function () {
+      if (state.view === 'rekap') {
+        render();
+      }
+    });
+  });
+
+  // Pulihkan ukuran huruf & cek kemajuan tersimpan saat halaman dimuat
+  applyLargeText(state.largeText);
+  state.savedProgressPrompt = loadSavedProgress();
+
   if (window.location.search.indexOf('rekap=1') !== -1) {
     state.previousView = 'welcome';
     state.view = 'rekap';
   }
 
+  retryUnsyncedRecords();
   render();
 })(window);

@@ -2,9 +2,10 @@
   'use strict';
 
   /**
-   * Data Edukasi Cyber Quest: Perisai Warga (Versi Penyempurnaan Pra-Piloting)
-   * - 6 soal Pre-Test & 6 soal Post-Test setara 1-ke-1 dengan pengecoh realistis
-   *   (disiapkan untuk tinjauan akhir Bagus & Faizal sebelum dibekukan untuk piloting).
+   * Data Edukasi Cyber Quest: Perisai Warga (Versi Revisi Soal 4 Opsi Seimbang)
+   * - 6 soal Pre-Test & 6 soal Post-Test setara 1-ke-1, masing-masing 4 opsi (A-D)
+   *   dengan panjang opsi seimbang, pengecoh realistis, dan 100% sinkron dengan 4 Misi Proposal.
+   * - Cadangan soal sebelumnya tersimpan di `data.backup.js`.
    * - 4 Misi Simulasi Interaktif dengan bahasa warga sehari-hari & nada empatik.
    * - 3 butir Kuesioner Umpan Balik + saran singkat.
    * - 4 Langkah Aman Jaga HP & Rekening (Kartu Panduan Galeri).
@@ -14,66 +15,72 @@
     {
       id: 'pre-1',
       topic: 'File .APK di WhatsApp',
-      question: 'Nomor tidak dikenal mengaku kurir mengirim file "Lihat-Foto-Paket.apk" di WhatsApp. Apa langkah paling aman?',
+      question: 'Nomor asing mengirim file .apk di WhatsApp: "Lihat foto resi paket Anda". Apa tindakan Anda?',
       options: [
-        'Teruskan dulu ke grup keluarga untuk menanyakan punya siapa',
-        'Jangan diklik, hapus pesan, lalu blokir nomor pengirimnya',
-        'Klik sekali saja untuk melihat fotonya, lalu segera tutup lagi'
+        'Buka sebentar untuk mengecek isinya',
+        'Hapus pesan dan blokir nomor pengirim',
+        'Teruskan ke grup keluarga untuk ditanya',
+        'Simpan dulu di HP, buka nanti malam'
       ],
       correctIndex: 1
     },
     {
       id: 'pre-2',
       topic: 'Ciri File Aman',
-      question: 'Jika seseorang mengirim foto resi paket atau surat resmi lewat WhatsApp, akhiran nama file yang normal dan aman adalah...',
+      question: 'Jika kurir atau kerabat mengirim foto atau surat resmi di WhatsApp, ciri file yang aman adalah...',
       options: [
-        'Berakhiran .apk karena itu khusus file kiriman untuk HP Android',
-        'Berakhiran .jpg, .png, atau .pdf, bukan .apk',
-        'Semua file aman dibuka asalkan ukurannya kecil di bawah 10 MB'
+        'Akhiran .apk khusus untuk HP Android',
+        'Akhiran .jpg, .png, atau .pdf biasa',
+        'Ukuran file kecil di bawah lima MB',
+        'Dikirim bersama pesan yang sangat sopan'
       ],
       correctIndex: 1
     },
     {
       id: 'pre-3',
       topic: 'Telepon Bank Palsu',
-      question: 'Ada penelepon mengaku petugas bank resmi. Ia bicara sopan dan bilang biaya admin akan naik jadi Rp150.000 per bulan kecuali Bapak/Ibu segera membacakan 6 angka kode OTP di SMS. Apa yang sebaiknya dilakukan?',
+      question: 'Penelepon mengaku petugas bank soal biaya admin Rp150 ribu dan meminta kode OTP SMS. Langkah Anda?',
       options: [
-        'Minta penelepon mengirim foto kartu pegawainya lewat WhatsApp dulu; kalau ada, baru bacakan kode OTP',
-        'Tutup telepon, jangan pernah sebutkan kode OTP, lalu cek langsung ke nomor resmi di belakang kartu ATM',
-        'Bacakan 3 angka pertama kode OTP saja supaya lebih aman'
+        'Sebutkan OTP agar saldo tidak terpotong',
+        'Minta foto kartu pegawai lewat WA dulu',
+        'Tutup telepon, cek ke nomor resmi bank',
+        'Sebutkan tiga angka awalnya saja dulu'
       ],
-      correctIndex: 1
+      correctIndex: 2
     },
     {
       id: 'pre-4',
       topic: 'Rahasia OTP & PIN',
-      question: 'Dalam kondisi darurat seperti rekening bermasalah atau ada transaksi mencurigakan, apakah petugas bank resmi boleh meminta kode OTP SMS atau PIN mobile banking?',
+      question: 'Saat rekening bermasalah, apakah petugas bank resmi boleh meminta kode OTP SMS atau PIN Anda?',
       options: [
-        'Boleh, khusus jika yang menelepon adalah petugas resmi dari kantor pusat bank',
-        'Boleh, asalkan petugas tersebut sudah menyebutkan nama lengkap kita dengan benar',
-        'Tidak boleh — petugas bank asli tidak pernah meminta kode OTP atau PIN dalam kondisi apa pun'
+        'Boleh jika penelepon dari kantor pusat',
+        'Boleh asal ia tahu nama lengkap kita',
+        'Tidak boleh dalam kondisi apa pun',
+        'Boleh khusus pada jam kerja bank saja'
       ],
       correctIndex: 2
     },
     {
       id: 'pre-5',
       topic: 'Belanja Online Aman',
-      question: 'Ada iklan sembako dan alat dapur diskon 80% di media sosial. Penjual menolak pembayaran lewat aplikasi belanja resmi (Shopee/Tokopedia) dan meminta transfer langsung ke rekening pribadinya. Sikap paling aman adalah...',
+      question: 'Iklan sembako diskon 80% di medsos meminta transfer ke rekening pribadi di luar aplikasi belanja. Sikap Anda?',
       options: [
-        'Tolak transfer langsung; belanja online aman harus lewat pembayaran resmi di aplikasi belanja',
-        'Aman dilanjutkan asalkan penjual bersedia mengirim foto KTP-nya lewat chat',
-        'Kirim uang muka (DP) separuh dulu ke rekening pribadinya supaya tidak rugi besar'
+        'Transfer cepat karena stok tinggal dua',
+        'Kirim uang muka separuh harga dulu',
+        'Minta foto KTP penjual sebelum transfer',
+        'Tolak; bayar lewat aplikasi belanja resmi'
       ],
-      correctIndex: 0
+      correctIndex: 3
     },
     {
       id: 'pre-6',
       topic: 'WhatsApp Kerabat Dibajak',
-      question: 'Tiba-tiba nomor WhatsApp saudara mengirim pesan meminjam uang darurat Rp1.500.000 ke rekening atas nama orang lain, dengan alasan HP-nya rusak sehingga tidak bisa angkat telepon. Langkah paling aman adalah...',
+      question: 'Nomor WhatsApp saudara tiba-tiba pinjam uang darurat ke rekening orang lain karena HP-nya error. Langkah Anda?',
       options: [
-        'Balas lewat chat WhatsApp untuk menanyakan "Ini benar kamu?", lalu transfer jika dijawab iya',
-        'Transfer separuh dulu karena pesan datang dari nomor asli saudara sendiri',
-        'Jangan transfer dulu; pastikan langsung lewat telepon suara/video call atau hubungi keluarga serumahnya'
+        'Transfer langsung karena itu nomor asli',
+        'Balas chat dulu untuk menanyakan kebenaran',
+        'Telepon langsung suaranya atau keluarganya',
+        'Kirim separuh dulu sambil menunggu kabar'
       ],
       correctIndex: 2
     }
@@ -83,74 +90,80 @@
     {
       id: 'post-1',
       topic: 'File .APK di WhatsApp',
-      question: 'Bapak/Ibu menerima pesan WhatsApp bertuliskan "Undangan Pernikahan Keluarga" dengan lampiran file "Undangan_Nikah.apk". Langkah paling aman adalah...',
+      question: 'Nomor asing mengirim file .apk di WhatsApp: "Undangan nikah digital keluarga". Sikap paling aman adalah...',
       options: [
-        'Buka filenya sebentar karena tidak enak hati dengan pengirim undangan',
-        'Abaikan, jangan diklik, hapus pesan, lalu blokir nomor pengirimnya',
-        'Kirimkan ke grup RT/keluarga untuk mengecek apakah ada yang mengenal pengirimnya'
+        'Pasang sebentar, lalu hapus setelah dibaca',
+        'Jangan dipasang, hapus pesan dan blokir',
+        'Kirim ke grup RT agar ada yang mengenali',
+        'Unduh dulu filenya asal tidak dibuka'
       ],
       correctIndex: 1,
-      reminder: 'Jangan pernah klik atau meneruskan file berakhiran .apk di WhatsApp — langsung hapus pesan dan blokir nomornya.'
+      reminder: 'Jangan pernah memasang atau meneruskan file .apk di WhatsApp — langsung hapus pesan dan blokir nomornya.'
     },
     {
       id: 'post-2',
-      topic: 'Bahaya File .APK',
-      question: 'Mengapa file berakhiran ".apk" dari nomor tidak dikenal di WhatsApp sangat berbahaya bagi tabungan di HP?',
+      topic: 'Tautan & Pesan Asing',
+      question: 'Anda menerima SMS dari nomor asing: "Bantuan tunai cair! Klik tautan ini segera." Apa tindakan Anda?',
       options: [
-        'Karena itu file aplikasi penyadap yang diam-diam bisa membaca SMS kode OTP dan menguras rekening',
-        'Karena file itu membuat memori HP penuh sehingga WhatsApp tidak bisa dibuka',
-        'Karena file itu hanya aman dibuka jika HP sudah memakai Wi-Fi rumah'
+        'Klik tautan dulu tanpa mengisi data',
+        'Abaikan tautan dan cek ke kantor resmi',
+        'Teruskan ke tetangga agar ikut dicek',
+        'Balas SMS untuk meminta surat resminya'
       ],
-      correctIndex: 0,
-      reminder: 'File .apk bukan foto, melainkan aplikasi penyadap yang bisa mencuri SMS kode OTP dari latar belakang HP.'
+      correctIndex: 1,
+      reminder: 'Tautan aneh dari nomor asing sama bahayanya dengan file .apk. Abaikan dan selalu cek ke kantor atau saluran resmi.'
     },
     {
       id: 'post-3',
       topic: 'Telepon Bank Palsu',
-      question: 'Seseorang menelepon mengaku dari pusat bank dan mengabarkan rekening akan diblokir dalam 5 menit kecuali segera menyebutkan kode OTP yang baru masuk ke SMS. Sikap paling tepat adalah...',
+      question: 'Orang asing menelepon: "Maaf salah kirim kode, tolong sebutkan 6 angka di SMS Anda." Sikap paling aman?',
       options: [
-        'Tetap tenang, tutup telepon, rahasiakan seluruh kode OTP, lalu hubungi layanan resmi bank',
-        'Minta surat edaran resmi bank lewat WhatsApp dulu sebelum menyebutkan kode OTP',
-        'Sebutkan separuh angka kode OTP saja agar rekening tidak jadi diblokir'
+        'Berikan kodenya agar urusan cepat selesai',
+        'Berikan separuh angka saja untuk mengecek',
+        'Tanya nama lengkapnya dulu sebelum memberi',
+        'Tolak dan jangan berikan kode ke siapa pun'
       ],
-      correctIndex: 0,
-      reminder: 'Penipu sering memakai batas waktu singkat atau surat palsu agar kita panik. Tutup telepon dan jangan sebutkan satu angka OTP pun.'
+      correctIndex: 3,
+      reminder: 'Jangan pernah menyebutkan kode 6 angka di SMS ke siapa pun, termasuk dengan alasan salah kirim atau hanya separuhnya.'
     },
     {
       id: 'post-4',
       topic: 'Rahasia OTP & PIN',
-      question: 'Manakah pernyataan yang paling benar tentang kode OTP di SMS dan PIN mobile banking Bapak/Ibu?',
+      question: 'Manakah kebiasaan paling aman dalam menjaga kode OTP SMS dan PIN mobile banking Anda?',
       options: [
-        'Boleh diberikan kepada petugas bank saat jam kerja untuk membantu pembatalan transaksi',
-        'Rahasia pribadi; petugas bank resmi tidak pernah meminta kode OTP atau PIN lewat telepon maupun chat',
-        'Aman disebutkan lewat telepon asalkan tidak ditulis di pesan WhatsApp'
+        'Rahasiakan penuh; bank tidak pernah meminta',
+        'Boleh disebut lewat telepon asal bukan chat',
+        'Boleh dibagikan saat membatalkan potongan',
+        'Aman diberikan jika ada surat edaran bank'
       ],
-      correctIndex: 1,
+      correctIndex: 0,
       reminder: 'Kode OTP dan PIN adalah kunci brankas pribadi. Petugas bank resmi tidak pernah memintanya dalam kondisi apa pun.'
     },
     {
       id: 'post-5',
       topic: 'Belanja Online Aman',
-      question: 'Saat menemukan promo barang dengan harga jauh lebih murah di media sosial, cara belanja yang paling aman adalah...',
+      question: 'Penjual alat dapur harga sangat murah di medsos menolak bayar lewat Shopee atau Tokopedia. Langkah aman?',
       options: [
-        'Minta penjual mengirim foto toko dan KTP dulu sebelum transfer langsung ke rekeningnya',
-        'Bayar lewat pembayaran resmi di aplikasi belanja (Shopee/Tokopedia), cek ulasan asli, dan cek rekening di CekRekening.id',
-        'Bayar separuh harga dulu sebagai tanda jadi agar stok diskon tidak kehabisan'
+        'Minta foto toko lalu transfer langsung',
+        'Bayar tanda jadi separuh dulu biar aman',
+        'Batalkan; belanja lewat aplikasi resmi saja',
+        'Transfer sedikit dulu untuk mengetes jujur'
       ],
-      correctIndex: 1,
-      reminder: 'Foto KTP dan DP separuh tetap rawan penipuan. Wajib bayar melalui jalur pembayaran resmi di aplikasi belanja (Shopee/Tokopedia).'
+      correctIndex: 2,
+      reminder: 'Foto toko/KTP dan uang muka separuh tetap rawan penipuan. Wajib bayar melalui jalur resmi di aplikasi belanja.'
     },
     {
       id: 'post-6',
       topic: 'Kunci Akun WhatsApp',
-      question: 'Selain selalu menelepon langsung kerabat yang tiba-tiba pinjam uang lewat WhatsApp, cara paling ampuh melindungi akun WhatsApp kita sendiri agar tidak mudah dibajak adalah...',
+      question: 'Cara paling aman melindungi akun WhatsApp sendiri agar tidak dibajak orang lain adalah...',
       options: [
-        'Mengaktifkan PIN Verifikasi Dua Langkah (6 angka rahasia) di menu Setelan WhatsApp',
-        'Mengganti foto profil WhatsApp secara rutin dan keluar dari grup yang ramai',
-        'Mematikan centang biru dan menyembunyikan status online WhatsApp'
+        'Ganti foto profil dan matikan centang biru',
+        'Pasang PIN Verifikasi Dua Langkah di Setelan',
+        'Berikan kode 6 digit WA hanya ke admin grup',
+        'Keluar dari semua grup keluarga yang ramai'
       ],
-      correctIndex: 0,
-      reminder: 'Kunci akun WhatsApp dengan PIN Verifikasi Dua Langkah (Setelan, lalu Akun, lalu Verifikasi dua langkah) agar tidak bisa dibajak.'
+      correctIndex: 1,
+      reminder: 'Pasang PIN Verifikasi Dua Langkah di Setelan WhatsApp dan jangan pernah bagikan kode 6 digit WA ke siapa pun.'
     }
   ];
 
@@ -221,7 +234,7 @@
       tipTitle: 'Bekal Praktis Anti Jebakan .APK & Tautan Palsu',
       tips: [
         'Selalu cek ujung nama file: foto asli berakhiran .jpg/.png, surat berakhiran .pdf. Jika berakhiran .apk, jangan pernah diklik.',
-        'Hati-hati juga pada tautan (link) aneh yang dikirim lewat WhatsApp atau SMS (misalnya link cek resi atau perubahan tarif bank) — sama bahayanya dengan file .apk.',
+        'Hati-hati juga pada tautan (link) aneh yang dikirim lewat WhatsApp atau SMS (misalnya link cek resi, bantuan tunai, atau perubahan tarif bank) — sama bahayanya dengan file .apk.',
         'Aktifkan pemindai aplikasi bawaan Google Play Protect: buka Play Store, lalu ketuk foto profil di kanan atas, lalu pilih Play Protect dan pastikan aktif.',
         'Jika terlanjur mengklik atau memasang: segera matikan data internet dan Wi-Fi (aktifkan Mode Pesawat), hapus aplikasi asing tersebut, lalu segera ganti PIN mobile banking.'
       ]
@@ -273,7 +286,7 @@
       tipTitle: 'Prinsip Emas Jaga OTP & PIN',
       tips: [
         'PIN dan kode OTP adalah kunci brankas pribadi. Petugas bank asli tidak akan pernah memintanya.',
-        'Penipu selalu memakai teknik menakut-nakuti (rekening diblokir, biaya admin naik) atau iming-iming hadiah agar kita panik dan buru-buru.',
+        'Penipu selalu memakai teknik menakut-nakuti (rekening diblokir, biaya admin naik) atau alasan "salah kirim kode" agar kita panik dan buru-buru.',
         'Jika ragu soal kabar dari bank, tutup telepon lalu hubungi sendiri nomor layanan resmi yang tertera di belakang kartu ATM atau datang langsung ke kantor cabang.'
       ]
     },
@@ -386,6 +399,7 @@
       tipTitle: 'Panduan Mengunci WhatsApp dengan PIN 2 Langkah',
       tips: [
         'Biasakan selalu telepon suara atau video call setiap kali ada kerabat meminjam uang lewat pesan WhatsApp.',
+        'Jangan pernah bagikan kode 6 digit dari WhatsApp ke siapa pun, bahkan ke teman atau keluarga.',
         'Aktifkan Verifikasi Dua Langkah (PIN WhatsApp 6 angka) agar akun WhatsApp Bapak/Ibu tidak bisa dibajak.'
       ],
       wa2faSteps: [
@@ -416,6 +430,7 @@
   var FEEDBACK_QUESTIONS = [
     {
       id: 'fb-understand',
+      shortLabel: 'Bahasa mudah dipahami',
       question: 'Apakah bahasa dan penjelasan dalam simulasi ini mudah dipahami?',
       options: [
         { value: 'Sangat Mudah', positive: true },
@@ -426,6 +441,7 @@
     },
     {
       id: 'fb-readability',
+      shortLabel: 'Tulisan & tombol jelas',
       question: 'Apakah ukuran tulisan dan tombol pilihan jelas dibaca di layar HP Bapak/Ibu?',
       options: [
         { value: 'Sangat Jelas', positive: true },
@@ -436,6 +452,7 @@
     },
     {
       id: 'fb-helpful',
+      shortLabel: 'Membantu lebih waspada',
       question: 'Apakah simulasi ini membantu Bapak/Ibu lebih waspada terhadap penipuan digital?',
       options: [
         { value: 'Sangat Membantu', positive: true },
@@ -465,7 +482,7 @@
     {
       num: '4',
       title: 'Kunci WA dengan PIN & Cek Suara Kerabat',
-      body: 'Aktifkan PIN Verifikasi Dua Langkah di Setelan WhatsApp. Jika kerabat pinjam uang mendadak lewat chat, selalu telepon langsung suaranya.'
+      body: 'Aktifkan PIN Verifikasi Dua Langkah di Setelan WhatsApp dan rahasiakan kode 6 digit WA. Jika kerabat pinjam uang lewat chat, selalu telepon langsung.'
     }
   ];
 

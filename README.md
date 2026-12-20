@@ -12,18 +12,30 @@ Program Studi Teknik Informatika, Fakultas Teknik dan Sains, Universitas Muhamma
 
 ---
 
+## Tautan Publikasi (GitHub Pages)
+- **Halaman Warga:** `https://go0ds2210.github.io/cyber-quest-perisai-warga/`
+- **Panel Rekap Peneliti (lokal perangkat):** `https://go0ds2210.github.io/cyber-quest-perisai-warga/?rekap=1`
+
+> **Catatan:** Panel `?rekap=1` hanya membaca data yang tersimpan di `localStorage` perangkat yang sedang dipakai. Rekap gabungan seluruh responden dari HP warga masing-masing tersimpan di **Google Sheets**.
+
+---
+
 ## Fitur Utama
-1. **Ramah Masyarakat Awam & Lansia:** Ukuran huruf nyaman dibaca, tombol **Perbesar Teks (A+)** di pojok kanan atas, tombol pilihan besar (`>= 52px`), dan langsung jalan di browser HP tanpa perlu instal aplikasi.
+1. **Ramah Masyarakat Awam & Lansia:**
+   - Tombol **A+ / A-** selalu tersedia di pojok kanan atas header pada setiap layar (pilihan ukuran huruf disimpan otomatis di perangkat), dan juga ditawarkan di form awal.
+   - Simpan kemajuan otomatis: jika halaman tertutup atau dimuat ulang di tengah jalan, peserta langsung ditawari **Lanjutkan** atau **Mulai Baru**.
 2. **Alur Terpadu 3 Tahap (sesuai Proposal Bab 3.4):**
-   - **Pre-Test (6 soal kasus sehari-hari)** untuk mengukur pemahaman awal.
+   - **Pre-Test (6 soal × 4 opsi)** dengan pengacakan urutan opsi otomatis setiap muat ulang.
    - **4 Misi Simulasi Layar HP Android Realistis:**
-     - Misi 1: Chat WhatsApp file jebakan `Lihat-Foto-Paket.apk` & `Undangan-Pernikahan.apk` (Smishing) + tips Google Play Protect.
-     - Misi 2: Panggilan telepon "CS Bank Resmi" palsu + notifikasi SMS kode OTP `482910` (Vishing).
-     - Misi 3: Iklan promo diskon 80% di medsos yang memaksa transfer ke rekening pribadi di luar marketplace.
-     - Misi 4: Chat WhatsApp kerabat dibajak meminjam uang darurat + **panduan 4 langkah aktifkan PIN Verifikasi Dua Langkah WhatsApp**.
-   - **Rekap Skor Perisai Keamanan & Kartu Panduan Galeri HP:** Kartu *"4 Langkah Aman Jaga HP & Rekening"* bisa langsung **diunduh sebagai gambar PNG** (`1080×1350 px`) ke galeri HP dan **dibagikan ke grup WhatsApp keluarga**.
-   - **Post-Test (6 soal setara)** + **Kuesioner Umpan Balik** + tampilan langsung perbandingan skor Pre-Test vs Post-Test.
-3. **Panel Rekap Piloting Khusus Tim Peneliti:** Tambahkan `?rekap=1` di akhir URL (contoh: `index.html?rekap=1` atau `https://link-web-anda.netlify.app/?rekap=1`) untuk memantau capaian 3 Indikator Keberhasilan Proposal (dilengkapi filter **Sasaran Inti: Usia 30+**), menyalin ringkasan statistik, dan mengunduh data **CSV (Excel)**. Tombol ini sengaja disembunyikan dari halaman warga agar tidak mengganggu responden.
+     - Misi 1: Chat WhatsApp file jebakan `Lihat-Foto-Paket.apk` & `Undangan-Pernikahan.apk` + tips tautan palsu & Google Play Protect.
+     - Misi 2: Panggilan telepon bank palsu + notifikasi SMS kode OTP `482910` (tombol merah tutup telepon bisa langsung diketuk sebagai tindakan aman).
+     - Misi 3: Iklan promo diskon 80% di medsos yang memaksa transfer ke rekening pribadi di luar aplikasi belanja resmi.
+     - Misi 4: Chat WhatsApp kerabat dibajak + tips rahasia kode 6 digit WA & panduan 4 langkah aktifkan PIN Verifikasi Dua Langkah.
+   - **Rekap Skor & Kartu Panduan Galeri HP:** Kartu *"4 Langkah Aman Jaga HP & Rekening"* bisa diunduh sebagai gambar PNG (`1080×1350 px`) atau dibagikan ke WhatsApp (nama & skor bersifat opsional dengan centang *default mati* agar nyaman dibagikan).
+   - **Post-Test (6 soal setara × 4 opsi)** + **Kuesioner Umpan Balik (3 butir)** + pengingat singkat di layar akhir.
+3. **Pengiriman Data Anti-Hilang & Panel Rekap:**
+   - Setiap rekaman diberi ID unik dan dikirim ulang otomatis jika sebelumnya terputus jaringan.
+   - Panel `?rekap=1` menampilkan kenaikan poin absolut, persentase responden yang skornya naik, jumlah responden dengan skor awal ≥80%, rincian positif per 3 butir kuesioner, filter **Sasaran Inti: Usia 30+**, tombol **Kirim Ulang**, dan ekspor **CSV (Excel)** termasuk skor per butir (`Pre-1..6`, `Post-1..6`).
 
 ---
 
@@ -37,27 +49,22 @@ Program Studi Teknik Informatika, Fakultas Teknik dan Sains, Universitas Muhamma
 ---
 
 ## Langkah Uji Coba Sebelum Sebar ke 30+ Warga
-
-1. **Tinjau & Bekukan Soal:** Periksa 6 soal Pre-Test dan 6 soal Post-Test di `data.js` bersama Faizal (Scriptwriter). Setelah disepakati, **jangan ubah soal lagi di tengah piloting** agar data 30+ responden tetap sah dibandingkan.
+1. **Tinjau & Bekukan Soal:** Periksa 6 pasang soal di `data.js` bersama Faizal (cadangan versi sebelumnya ada di `data.backup.js`). Setelah disepakati, **jangan ubah soal di tengah piloting**.
 2. **Sambungkan & Uji 1 Kali di Google Sheets:**
    - Buat **Google Sheets** baru di Google Drive (mis. `Rekap Piloting Cyber Quest`).
    - Buka **Ekstensi → Apps Script**, tempel isi `google-apps-script.js`, lalu **Deploy → Web app** (*Execute as: Me*, *Who has access: Anyone*).
-   - Salin URL Web App ke `googleSheetsWebhookUrl` di `config.js`.
-   - **Wajib uji 1 kali** dari HP sendiri dan pastikan 1 baris data benar-benar masuk ke Google Sheets sebelum link disebar ke grup WA.
-3. **Pra-Piloting 3–5 Orang Asli:** Minta 3–5 anggota keluarga/tetangga usia 30–65 tahun mencoba langsung di HP mereka sambil diamati, lalu sebar ke grup WhatsApp warga (target minimal 30 responden).
-
-### Langkah 2: Publikasikan Gratis dalam 1 Menit (Pilih Salah Satu)
-- **Netlify Drop (paling cepat, tanpa coding):** Buka `https://app.netlify.com/drop`, lalu seret (*drag & drop*) folder `cyber-quest` ke sana. Anda langsung mendapat link HTTPS siap sebar ke grup WhatsApp!
-- **GitHub Pages / Vercel:** Upload isi folder `cyber-quest` ke repositori GitHub, lalu aktifkan GitHub Pages (`Settings → Pages → Branch: main`) atau hubungkan ke Vercel.
+   - Salin URL Web App ke `googleSheetsWebhookUrl` di `config.js`, push ke GitHub, lalu **uji 1 kali** dari HP sendiri untuk memastikan baris data masuk.
+3. **Pra-Piloting 3–5 Orang Asli:** Minta 3–5 anggota keluarga/tetangga usia 30–65 tahun mencoba langsung di HP mereka, lalu sebar tautan `https://go0ds2210.github.io/cyber-quest-perisai-warga/` ke grup WhatsApp warga.
 
 ---
 
 ## Struktur Berkas
-- `index.html` — Struktur halaman web semantik & aksesibel.
+- `index.html` — Struktur halaman web semantik, tombol A+, meta OpenGraph GitHub Pages, dan `<noscript>`.
 - `styles.css` — Tata letak responsif mobile-first, kontras tinggi, dan simulasi tampilan ponsel Android.
-- `config.js` — Pengaturan judul, target indikator proposal, dan URL Google Sheets.
-- `data.js` — Bank soal Pre-Test, 4 Misi Simulasi, Post-Test, Kuesioner, dan 4 Langkah Aman.
-- `poster.js` — Generator gambar PNG kartu *"4 Langkah Aman Jaga HP & Rekening"* untuk disimpan ke galeri HP.
-- `app.js` — Logika alur kuis, skor Perisai Keamanan, sinkronisasi Google Sheets, dan panel Rekap Piloting + ekspor CSV.
-- `google-apps-script.js` — Skrip siap tempel untuk menerima data piloting di Google Sheets.
+- `config.js` — Pengaturan judul, target indikator proposal, kunci penyimpanan, dan URL Google Sheets.
+- `data.js` — Bank soal Pre-Test & Post-Test (6×4 opsi), 4 Misi Simulasi, Kuesioner, dan 4 Langkah Aman.
+- `data.backup.js` — Cadangan bank soal versi sebelumnya.
+- `poster.js` — Generator gambar PNG kartu *"4 Langkah Aman Jaga HP & Rekening"* (nama & skor opsional).
+- `app.js` — Logika pengacakan opsi, simpan kemajuan, retry pengiriman Google Sheets, dan panel Rekap Piloting.
+- `google-apps-script.js` — Skrip siap tempel untuk Google Sheets (LockService, deduplikasi ID, anti-formula, skor per butir).
 - `assets/pak-budi-bu-sari.jpg` — Ilustrasi tokoh Pak Budi & Bu Sari.
