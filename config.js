@@ -17,7 +17,7 @@
   global.CYBER_QUEST_CONFIG = {
     appTitle: 'Cyber Quest: Perisai Warga',
     slogan: 'Tolak File APK Asing, Rahasiakan OTP, Belanja Pasti Aman!',
-    googleSheetsWebhookUrl: '', // MASIH KOSONG — wajib diisi URL Web App Google Sheets sebelum piloting
+    googleSheetsWebhookUrl: 'https://script.google.com/macros/s/AKfycbxb6qYe4dOQgIqi63eOO06W7JL5BnLwZKM5fYwjUF9VDrihV-rpmGSXWul8eHxKwSKC/exec',
     localStorageKey: 'cyber_quest_piloting_records_v1',
     progressStorageKey: 'cyber_quest_progress_v1',
     textSizeStorageKey: 'cyber_quest_large_text_v1',
