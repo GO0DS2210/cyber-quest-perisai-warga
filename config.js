@@ -17,7 +17,7 @@
   global.CYBER_QUEST_CONFIG = {
     appTitle: 'Cyber Quest: Perisai Warga',
     slogan: 'Tolak File APK Asing, Rahasiakan OTP, Belanja Pasti Aman!',
-    googleSheetsWebhookUrl: 'https://docs.google.com/spreadsheets/d/1TClPCHnzkPoWokpQUyC0UO5YlQPB8nI6yE6A1Yrzn14/edit?gid=4#gid=4',
+    googleSheetsWebhookUrl: 'https://script.google.com/macros/s/AKfycby810x9gCxgXwpLa_WCiDqnBSvScf5RIkms3PtW2yfWJRJLLF64YIbbUnhYEgYu-PMq/exec',
     localStorageKey: 'cyber_quest_piloting_records_v1',
     progressStorageKey: 'cyber_quest_progress_v1',
     textSizeStorageKey: 'cyber_quest_large_text_v1',
