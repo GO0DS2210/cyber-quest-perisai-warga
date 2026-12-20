@@ -411,13 +411,28 @@
 
     return fetch(url, {
       method: 'POST',
-      mode: 'no-cors',
+      mode: 'cors',
+      redirect: 'follow',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(record)
     })
-      .then(function () {
-        markRecordSynced(record.id);
-        return true;
+      .then(function (res) {
+        if (!res || !res.ok) {
+          return false;
+        }
+        return res.text().then(function (text) {
+          var body = null;
+          try {
+            body = JSON.parse(text);
+          } catch (e) {
+            return false;
+          }
+          if (body && (body.status === 'ok' || body.status === 'duplicate_ignored')) {
+            markRecordSynced(record.id);
+            return true;
+          }
+          return false;
+        });
       })
       .catch(function () {
         return false;
@@ -470,8 +485,8 @@
     state.syncStatus = 'Menyimpan dan mengirim jawaban Anda...';
     sendSingleRecord(record).then(function (ok) {
       state.syncStatus = ok
-        ? 'Jawaban Anda sudah tersimpan dan dikirim.'
-        : 'Jawaban tersimpan di perangkat ini (akan dikirim otomatis saat online).';
+        ? 'Jawaban Anda sudah tersimpan dan terkirim.'
+        : 'Jawaban tersimpan di perangkat ini (belum terkirim; akan dicoba ulang otomatis).';
       if (state.view === 'complete' || state.view === 'rekap') {
         render();
       }
