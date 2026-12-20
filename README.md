@@ -5,10 +5,10 @@ Proyek Akhir PjBL — Mata Kuliah Kesadaran Keamanan Siber (2103043117)
 Program Studi Teknik Informatika, Fakultas Teknik dan Sains, Universitas Muhammadiyah Purwokerto (2026)
 
 ## Tim Penyusun
-1. **Bagus Adri Nur Faizin** (2403040158) — Project Leader & Analis Risiko
-2. **Faizal Afif Ashari** (2403040140) — Content Creator / Scriptwriter
-3. **Raihan Ubaid Nur Fadillah** (2403040119) — Media Designer / Game Developer
-4. **Mochammad Fadhil Aprilianto** (2403040136) — QA & Uji Coba Audiens
+1. **Bagus Adri Nur Faizin** — Project Leader & Analis Risiko
+2. **Faizal Afif Ashari** — Content Creator / Scriptwriter
+3. **Raihan Ubaid Nur Fadillah** — Media Designer / Game Developer
+4. **Mochammad Fadhil Aprilianto** — QA & Uji Coba Audiens
 
 ---
 
